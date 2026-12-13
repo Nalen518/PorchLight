@@ -311,7 +311,10 @@ type Discharge = { id: string; createdAt: string; source: "text" | "photo"; sour
                    lines: ExtractedLine[]; warnings: string[]; status: "draft" | "applied" };
 type ChangeEntry = { at: string; dischargeId: string; medName: string; label: DiffLabel; decision: Decision };
 type CareState = { version: 1; patient: { name: string; homeSince: string | null /* "Day N home"; set on first Apply */ }; meds: Med[]; doseLog: DoseEntry[];
-                   discharges: Discharge[]; changeLog: ChangeEntry[]; settings: Settings };
+                   discharges: Discharge[]; changeLog: ChangeEntry[]; settings: Settings;
+                   followUp?: FollowUp | null /* added Dec 13: drives the Home "Next visit" card */ };
+type FollowUp = { doctor: string /* ≤60 */; specialty: string | null /* ≤40 */; date: ISODate };
+// followUp is local only: it is not part of careContext yet. Discharge Review will fill it from the sheet's "Follow-up:" line.
 ```
 - **Persistence:** `zustand/middleware` `persist`, with name `careloop:v1` and `version: 1`. If the stored data fails the schema, we fall back to the seed data and show a toast.
 - Photos are never saved (FR-8).

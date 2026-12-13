@@ -58,5 +58,6 @@ export function seed(today: string): CareState {
     discharges: [],
     changeLog: [],
     settings: DEFAULT_SETTINGS,
+    followUp: { doctor: "Dr. Lee", specialty: "cardiology", date: addDays(today, 6) },
   };
 }

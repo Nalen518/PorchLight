@@ -13,6 +13,8 @@ test("cold start shows seed figures and makes no backend calls", async ({ page }
   await expect(page.getByText("Day 4 home · Sat 12 Dec")).toBeVisible();
   await expect(page.getByText("2 missed this week.")).toBeVisible();
   await expect(page.getByText("One refill due Tuesday.")).toBeVisible();
+  await expect(page.getByText("> Dr. Lee · Fri 18 Dec")).toBeVisible();
+  await expect(page.getByText("Prep for Dr. Lee in one tap.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(chatBodies).toHaveLength(0);
   expect(outside).toEqual([]);

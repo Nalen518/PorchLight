@@ -121,6 +121,14 @@ export const ChangeEntry = z.object({
 });
 export type ChangeEntry = z.infer<typeof ChangeEntry>;
 
+/** The follow-up appointment from the discharge sheet ("Follow-up: Dr. Lee, cardiology, in 5 days"). */
+export const FollowUp = z.object({
+  doctor: z.string().min(1).max(60),
+  specialty: z.string().max(40).nullable(),
+  date: ISODate,
+});
+export type FollowUp = z.infer<typeof FollowUp>;
+
 export const CareState = z.object({
   version: z.literal(1),
   patient: z.object({ name: z.string().max(40), homeSince: ISODate.nullable() }),
@@ -129,6 +137,8 @@ export const CareState = z.object({
   discharges: z.array(Discharge),
   changeLog: z.array(ChangeEntry),
   settings: Settings,
+  // Optional so data saved before this field existed still loads.
+  followUp: FollowUp.nullable().optional(),
 });
 export type CareState = z.infer<typeof CareState>;
 

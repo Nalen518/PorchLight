@@ -54,6 +54,8 @@ export function homeView(s: CareState, today: string) {
     refills,
     due,
     week: { due: weekDue, taken: weekTaken, missed: Math.max(0, weekDue - weekTaken), days },
+    // A visit that has already passed is no longer "next".
+    visit: s.followUp && s.followUp.date >= today ? { ...s.followUp, dateLabel: fmt(s.followUp.date, { weekday: "short", day: "numeric", month: "short" }) } : null,
   };
 }
 

@@ -8,11 +8,8 @@ import { Icon, LabelPill, Pill } from "./ui";
 
 type Props = { v: HomeView; patient: string; askBar: ReactNode; onAsk: (prompt: string) => void };
 
-const STARTERS = [
-  { label: "Discharge papers", prompt: (p: string) => `Here are ${p}'s discharge papers` },
-  { label: "Morning pills to 9", prompt: () => "Move his morning pills to 9" },
-  { label: "Prep for a visit", prompt: () => "Make a visit brief for his next doctor's appointment" },
-];
+const visitPrompt = (doctor?: string) =>
+  doctor ? `Prep me for ${doctor}: make a visit brief` : "Make a visit brief for his next doctor's appointment";
 
 function LinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
@@ -79,8 +76,12 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
           <div className="cl-desktop-only">
             {askBar}
             <div className="cl-starters">
-              {STARTERS.map((s) => (
-                <button key={s.label} type="button" className="cl-starter t-body-s" onClick={() => onAsk(s.prompt(patient))}>
+              {[
+                { label: "Discharge papers", prompt: `Here are ${patient}'s discharge papers` },
+                { label: "Morning pills to 9", prompt: "Move his morning pills to 9" },
+                { label: v.visit ? `Prep for ${v.visit.doctor}` : "Prep for a visit", prompt: visitPrompt(v.visit?.doctor) },
+              ].map((s) => (
+                <button key={s.label} type="button" className="cl-starter t-body-s" onClick={() => onAsk(s.prompt)}>
                   {s.label} ↗
                 </button>
               ))}
@@ -185,9 +186,16 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
 
         <article className="cl-card2">
           <LabelPill>Next visit</LabelPill>
-          <div className="cl-card2__visual" />
-          <h2 className="cl-statement">Prep for the doctor in one tap.</h2>
-          <LinkButton onClick={() => onAsk("Make a visit brief for his next doctor's appointment")}>Make visit brief</LinkButton>
+          <div className="cl-card2__visual">
+            {v.visit && (
+              <p className="cl-visit t-number-mono">
+                {"> "}
+                {v.visit.doctor} · {v.visit.dateLabel}
+              </p>
+            )}
+          </div>
+          <h2 className="cl-statement">{v.visit ? `Prep for ${v.visit.doctor} in one tap.` : "Prep for the doctor in one tap."}</h2>
+          <LinkButton onClick={() => onAsk(visitPrompt(v.visit?.doctor))}>Make visit brief</LinkButton>
         </article>
       </section>
     </>

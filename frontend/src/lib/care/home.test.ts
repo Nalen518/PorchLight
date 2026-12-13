@@ -39,3 +39,11 @@ test("an ordered refill is no longer 'due'", () => {
   const s = T.markRefill(seed(today), "lisinopril", "ordered", today);
   assert.deepEqual(homeView(s, today).due, []);
 });
+
+test("next visit: shown from followUp, hidden once past or when absent", () => {
+  const s = seed(today);
+  assert.deepEqual(homeView(s, today).visit, { doctor: "Dr. Lee", specialty: "cardiology", date: "2026-12-18", dateLabel: "Fri 18 Dec" });
+  assert.equal(homeView(s, "2026-12-18").visit?.dateLabel, "Fri 18 Dec"); // the visit day itself still counts
+  assert.equal(homeView(s, "2026-12-19").visit, null);
+  assert.equal(homeView({ ...s, followUp: undefined }, today).visit, null); // data saved before followUp existed
+});
