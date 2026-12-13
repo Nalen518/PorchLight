@@ -88,12 +88,17 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
             </div>
           </div>
         </div>
+        {/* Figma has a light and a dark version; CSS shows the one for the current theme. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- Figma illustration, decorative */}
-        <img className="cl-hero__art" src="/figma/organiser.svg" alt="" width={426} height={236} />
+        <img className="cl-hero__art cl-art-light" src="/figma/organiser.svg" alt="" width={426} height={236} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- Figma illustration, decorative */}
+        <img className="cl-hero__art cl-art-dark" src="/figma/organiser-dark.svg" alt="" width={426} height={236} />
       </section>
 
       {/* eslint-disable-next-line @next/next/no-img-element -- Figma decor */}
-      <img className="cl-wave" src="/figma/wave.svg" alt="" width={640} height={150} />
+      <img className="cl-wave cl-art-light" src="/figma/wave.svg" alt="" width={640} height={150} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- Figma decor */}
+      <img className="cl-wave cl-art-dark" src="/figma/wave-dark.svg" alt="" width={640} height={150} />
 
       <section className="cl-ticker" aria-label="Today's doses">
         <div className="cl-ticker__head">

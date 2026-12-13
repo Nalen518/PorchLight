@@ -117,6 +117,7 @@
 
 /* History sheet */
 .cl-sheet { width: 100%; max-width: 560px; max-height: 80vh; margin: auto auto 0; padding: 0; color: inherit; border: 1px solid #ffffffbf; border-radius: 28px 28px 0 0; overflow-y: auto; }
+:root[data-theme="dark"] .cl-art-light, :root:not([data-theme="dark"]) .cl-art-dark { display: none; }
 .cl-sheet::backdrop { background: #08090b66; }
 /* Desktop has no Figma frame: the 375 sheet turned into a right-side panel. */
 @media (min-width: 768px) {

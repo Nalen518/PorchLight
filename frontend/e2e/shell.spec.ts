@@ -169,6 +169,8 @@ test("menu: switches theme, opens History, and closes on Escape", async ({ page 
   await menu.getByRole("button", { name: /theme$/ }).click();
   await expect(menu).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before);
+  const dark = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark";
+  await expect(page.locator("img.cl-wave").locator("visible=true")).toHaveAttribute("src", dark ? "/figma/wave-dark.svg" : "/figma/wave.svg");
 
   await openMenu();
   await menu.getByRole("button", { name: "History" }).click();
