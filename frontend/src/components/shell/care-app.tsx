@@ -72,6 +72,7 @@ export default function CareApp() {
 function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => void }) {
   const [view, setView] = useState<"home" | "answer">("home");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const menuRef = useRef<HTMLElement>(null);
   const isRunning = useThread((s) => s.isRunning);
   const processMessage = useThread((s) => s.processMessage);
   const switchToNewThread = useThreadList((s) => s.switchToNewThread);
@@ -109,9 +110,29 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
         <button type="button" className="cl-btn cl-btn--mint cl-desktop-only" onClick={() => setView("home")} aria-current={view === "home" ? "page" : undefined}>
           Today
         </button>
-        <button type="button" className="cl-iconbtn" onClick={() => ask("Show care settings")} aria-label="Care settings">
+        <button type="button" className="cl-iconbtn" popoverTarget="cl-menu" aria-label="Menu">
           <Icon name="icon-menu" />
         </button>
+        {/* Native popover: Escape and outside clicks close it. Gives mobile the Today and theme actions the bar hides. */}
+        <nav id="cl-menu" ref={menuRef} popover="auto" className="cl-menu" aria-label="Menu">
+          {[
+            { label: "Today", run: () => setView("home") },
+            { label: "History", run: () => setHistoryOpen(true) },
+            { label: mode === "dark" ? "Light theme" : "Dark theme", run: onToggleTheme },
+          ].map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className="cl-menu__item t-body-m"
+              onClick={() => {
+                menuRef.current?.hidePopover();
+                item.run();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
       <main className="cl-main">

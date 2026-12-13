@@ -25,6 +25,8 @@ export async function stubBackend(page: Page, opts: Opts = {}) {
   const outside: string[] = [];
   await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`));
 
+  // The dev-only OpenUI Inspect overlay loads from a CDN and swallows Escape; production never ships it.
+  await page.route("https://cdn.jsdelivr.net/**", (r) => r.abort());
   await page.route("**/api/frontend-token", (r) => {
     outside.push("token");
     if (opts.fail?.token) return r.fulfill({ status: 500, json: { error: { message: "mint failed" } } });

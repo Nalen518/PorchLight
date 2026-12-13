@@ -152,3 +152,36 @@ test("history sheet keeps keyboard focus inside and returns it on close", async 
   await expect(sheet).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+test("menu: switches theme, opens History, and closes on Escape", async ({ page }) => {
+  await stubBackend(page);
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  const openMenu = () => page.getByRole("button", { name: "Menu" }).click();
+
+  await openMenu();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  const before = await page.evaluate(() => document.documentElement.dataset.theme);
+  await openMenu();
+  await menu.getByRole("button", { name: /theme$/ }).click();
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before);
+
+  await openMenu();
+  await menu.getByRole("button", { name: "History" }).click();
+  await expect(page.getByRole("dialog", { name: "History" })).toBeVisible();
+});
+
+test("History is a right-side panel on desktop and a bottom sheet on mobile", async ({ page }, info) => {
+  await stubBackend(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "History" }).locator("visible=true").click();
+  const box = (await page.getByRole("dialog", { name: "History" }).boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(Math.round(box.x + box.width)).toBe(vp.width); // flush right
+  if (info.project.name === "desktop-1280") expect(box.height).toBe(vp.height);
+  else expect(Math.round(box.y + box.height)).toBe(vp.height); // flush bottom
+});

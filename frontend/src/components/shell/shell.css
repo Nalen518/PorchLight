@@ -118,6 +118,14 @@
 /* History sheet */
 .cl-sheet { width: 100%; max-width: 560px; max-height: 80vh; margin: auto auto 0; padding: 0; color: inherit; border: 1px solid #ffffffbf; border-radius: 28px 28px 0 0; overflow-y: auto; }
 .cl-sheet::backdrop { background: #08090b66; }
+/* Desktop has no Figma frame: the 375 sheet turned into a right-side panel. */
+@media (min-width: 768px) {
+  .cl-sheet { width: 420px; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-radius: 28px 0 0 28px; }
+  .cl-sheet__grab { display: none; }
+}
+.cl-menu { position: fixed; inset: 76px 16px auto auto; margin: 0; min-width: 200px; padding: 6px; color: inherit; border: 1px solid var(--cl-border-hairline); border-radius: 18px; background: var(--cl-bg-raised); box-shadow: 0 24px 60px #0000001a; }
+.cl-menu__item { display: block; width: 100%; padding: 12px 14px; text-align: left; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+.cl-menu__item:hover { background: var(--cl-border-hairline); }
 .cl-sheet__body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 16px 28px; }
 .cl-sheet__grab { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--cl-border-hairline); }
 .cl-sheet__head { display: flex; align-items: center; width: 100%; padding: 12px 0 8px; }
