@@ -13,6 +13,10 @@ const ANSWERS = {
   "discharge-review": readFileSync(`${__dirname}/fixtures/discharge-review.sse`, "utf8"),
   "refill-alert": readFileSync(`${__dirname}/fixtures/refill-alert.sse`, "utf8"),
   "refill-alert-14": readFileSync(`${__dirname}/fixtures/refill-alert-14.sse`, "utf8"),
+  "settings-morning": readFileSync(`${__dirname}/fixtures/settings-morning.sse`, "utf8"),
+  "settings-invalid": readFileSync(`${__dirname}/fixtures/settings-invalid.sse`, "utf8"),
+  "settings-empty": readFileSync(`${__dirname}/fixtures/settings-empty.sse`, "utf8"),
+  "settings-lead": readFileSync(`${__dirname}/fixtures/settings-lead.sse`, "utf8"),
 };
 
 type Thread = { id: string; title: string; created_at: number };
