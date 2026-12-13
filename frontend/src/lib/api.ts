@@ -41,6 +41,11 @@ export async function postJson<S extends z.ZodType>(url: string, body: unknown, 
     throw new NetworkError("Couldn't reach CareLoop. Check your connection and try again.");
   }
 
+  return parseResponse(url, res, schema);
+}
+
+/** Checks a response against the contract. Split out so the dev mock goes through the same checks. */
+export async function parseResponse<S extends z.ZodType>(url: string, res: Response, schema: S): Promise<z.infer<S>> {
   const json: unknown = await res.json().catch(() => undefined);
   if (!res.ok) {
     const err = ApiErrorBody.safeParse(json);

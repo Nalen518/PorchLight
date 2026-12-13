@@ -43,3 +43,10 @@ npm run dev            # http://localhost:3000
 2. On each question it sends the chat messages plus a `careContext` snapshot to `POST /api/chat`.
 3. The route validates `careContext` against the contract and passes it to the model as read-only data.
 4. The model answers with an OpenUI screen, which the shell renders in the answer view.
+
+## Discharge review without the backend
+
+`POST /api/discharge/extract` is not built yet. In `npm run dev` only, add `?mock=<scenario>` to the page URL
+(for example `/?mock=ok`, `?mock=illegible`, `?mock=nothingFound`, `?mock=gateway`; the full list is in
+`src/lib/care/fixtures.ts`). Extraction then answers from the contract mocks and goes through the same response
+checks as the real route. The production build drops this switch.
