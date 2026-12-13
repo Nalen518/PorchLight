@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs";
+
 import type { Page } from "@playwright/test";
 
 export const TODAY = "2026-12-12";
 
+/** Recorded once from the real /api/chat (Dec 13, "What does Dad need today?"). */
+const RECORDED_ANSWER = readFileSync(`${__dirname}/fixtures/today-schedule.sse`, "utf8"); // Playwright loads specs as CommonJS
+
 type Thread = { id: string; title: string; created_at: number };
 type Opts = {
-  answer?: string;
   chatError?: { status: number; message: string };
   threads?: Thread[];
   /** Stored items per conversation id, in the OpenUI Cloud item shape. */
@@ -14,8 +18,7 @@ type Opts = {
 
 /**
  * Answers every outside call so tests never spend Gateway credits or write to OpenUI Cloud.
- * shortcut: the chat stream is hand-written in the AI SDK UI-message format, not recorded from the real route;
- * replace it with a recorded body once one real call is approved.
+ * The chat answer replays a stream recorded from the real route, so the parser sees real protocol markers.
  */
 export async function stubBackend(page: Page, opts: Opts = {}) {
   const chatBodies: Record<string, unknown>[] = [];
@@ -48,18 +51,10 @@ export async function stubBackend(page: Page, opts: Opts = {}) {
   await page.route("**/api/chat", (r) => {
     chatBodies.push(r.request().postDataJSON());
     if (opts.chatError) return r.fulfill({ status: opts.chatError.status, json: { error: { message: opts.chatError.message } } });
-    const text = opts.answer ?? 'root = Col([t])\nt = Text("Metformin and Omeprazole are next, at 08:00.")';
-    const events = [
-      { type: "start", messageId: "msg_test" },
-      { type: "text-start", id: "t1" },
-      { type: "text-delta", id: "t1", delta: text },
-      { type: "text-end", id: "t1" },
-      { type: "finish" },
-    ];
     return r.fulfill({
       status: 200,
       headers: { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" },
-      body: events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n",
+      body: RECORDED_ANSWER,
     });
   });
   return { chatBodies, outside };

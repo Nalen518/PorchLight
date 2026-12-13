@@ -35,7 +35,7 @@ function TodayScheduleView({ date, focusSlot }: { date?: string; focusSlot?: Slo
         const inSlot = rows.filter((r) => r.slot === slot);
         if (!inSlot.length) return null;
         return (
-          <div key={slot} className={slot === focusSlot ? "cl-slot cl-focus" : "cl-slot"}>
+          <div key={slot} className={slot === focusSlot ? "cl-ts-slot cl-focus" : "cl-ts-slot"}>
             <h3>
               {SLOT_LABEL[slot]} · {settings.slots[slot]}
             </h3>

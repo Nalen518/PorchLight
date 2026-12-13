@@ -29,7 +29,11 @@ test("asking replaces Home with the answer, sends care data, and Home comes back
   await askBar(page).press("Enter");
 
   await expect(page.getByText("“What's next for Dad?”")).toBeVisible();
-  await expect(page.getByText("Metformin and Omeprazole are next, at 08:00.")).toBeVisible();
+  await expect(page.getByText("Here is Dad's medication checklist for today.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Today · Dad")).toBeVisible(); // TodaySchedule rendered from the store
+  // Regression: the shell's .cl-slot chip styles once leaked into TodaySchedule and pushed rows off the card.
+  const card = page.locator(".cl-render .cl-card");
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
 
   expect(chatBodies).toHaveLength(1);
