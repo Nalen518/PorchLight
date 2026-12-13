@@ -20,3 +20,4 @@
   .cl-rf-due { padding: 24px; }
   .cl-rf-big { font-size: 88px; }
 }
+.cl-rf-done { color: var(--cl-mint-strong); margin-bottom: 12px; }

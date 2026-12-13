@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { isoDate, useCareStore } from "@/lib/care/store";
+import type { Med } from "@/lib/care/types";
 import { homeView, weekdayOf } from "@/lib/care/home";
 import { LabelPill, Pill } from "@/components/shell/ui";
 import "./discharge.css";
@@ -17,7 +18,8 @@ function RefillAlertView({ withinDays }: { withinDays?: number }) {
   const s = useCareStore();
   const today = isoDate();
   const within = withinDays ?? s.settings.refillLeadDays;
-  const [picked, setPicked] = useState<string[]>([]);
+  const [pickedFrom, setPickedFrom] = useState<Med[]>([]); // the med as it was before Picked up, for Undo
+  const picked = pickedFrom.map((m) => m.id);
   const [err, setErr] = useState<string>();
 
   const all = homeView(s, today).refills;
@@ -25,25 +27,39 @@ function RefillAlertView({ withinDays }: { withinDays?: number }) {
   const ordered = all.filter((r) => r.med.refillStatus === "ordered");
   const fine = all.filter((r) => !due.includes(r) && !ordered.includes(r) && !picked.includes(r.med.id));
   const others = ordered.length + fine.length;
+  // Ordered isn't in hand yet: inside the window it still runs out, so it isn't "fine".
+  const waiting = ordered.filter((r) => r.left <= within).length;
+  const okay = others - waiting;
 
-  const mark = (id: string, kind: "ordered" | "pickedUp") => {
+  const act = (f: () => void) => {
     setErr(undefined);
     try {
-      s.markRefill(id, kind);
-      if (kind === "pickedUp") setPicked((p) => [...p, id]);
+      f();
     } catch (e) {
       setErr((e as Error).message);
     }
   };
+  const mark = (med: Med, kind: "ordered" | "pickedUp") =>
+    act(() => {
+      s.markRefill(med.id, kind);
+      if (kind === "pickedUp") setPickedFrom((p) => [...p, med]);
+    });
+  const undo = (prev: Med) =>
+    act(() => {
+      s.undoRefill(prev);
+      setPickedFrom((p) => p.filter((m) => m.id !== prev.id));
+    });
 
   const first = due[0];
-  const when = first && (first.left <= 0 ? "now" : first.left === 1 ? "tomorrow" : weekdayOf(first.runsOutOn));
+  const when = first && (first.left <= 0 ? "now" : first.left === 1 ? "tomorrow" : first.left <= 6 ? weekdayOf(first.runsOutOn) : `on ${day(first.runsOutOn)}`);
   const title = !due.length ? "No refills due." : due.length === 1 ? `One refill due ${when}.` : `${due.length} refills due, the first ${when}.`;
-  const sub = !due.length
-    ? `Nothing runs out in the next ${within} days.`
-    : others
-      ? `${others === 1 ? "One more is" : `${others} more are`} fine for now.`
-      : "Nothing else is tracked.";
+  const sub = waiting
+    ? `${waiting}${due.length ? " more" : ""} ordered, waiting for pick-up.`
+    : !due.length
+      ? `Nothing runs out in the next ${within} days.`
+      : okay
+        ? `${okay === 1 ? "One more is" : `${okay} more are`} fine for now.`
+        : "Nothing else is tracked.";
 
   return (
     <section className="cl-dr cl-rf" aria-label="Refills">
@@ -70,8 +86,8 @@ function RefillAlertView({ withinDays }: { withinDays?: number }) {
                   <span className="cl-dr-secondary">days left · {left <= 0 ? "ran out" : "runs out"} {day(runsOutOn)}</span>
                 </p>
                 <div className="cl-dr-actions">
-                  <button type="button" className="cl-btn cl-btn--mint" onClick={() => mark(med.id, "ordered")}>Mark ordered</button>
-                  <button type="button" className="cl-btn cl-btn--glass" onClick={() => mark(med.id, "pickedUp")}>Picked up</button>
+                  <button type="button" className="cl-btn cl-btn--mint" onClick={() => mark(med, "ordered")}>Mark ordered</button>
+                  <button type="button" className="cl-btn cl-btn--glass" onClick={() => mark(med, "pickedUp")}>Picked up</button>
                 </div>
               </article>
             ))}
@@ -81,7 +97,10 @@ function RefillAlertView({ withinDays }: { withinDays?: number }) {
                   <Pill form={med.form} size={36} />
                   <span className="cl-dr-strong">{med.name} {med.strengthText}</span>
                 </header>
-                <p className="cl-dr-strong">✓ Picked up · {left} days left</p>
+                <p className="cl-dr-strong cl-rf-done">✓ Picked up · {left} days left</p>
+                <button type="button" className="cl-btn cl-btn--glass" aria-label={`Undo ${med.name} picked up`} onClick={() => undo(pickedFrom.find((m) => m.id === med.id)!)}>
+                  Undo
+                </button>
               </article>
             ))}
           </div>
@@ -101,7 +120,7 @@ function RefillAlertView({ withinDays }: { withinDays?: number }) {
                   <span className="cl-dr-secondary">days{med.orderedOn ? ` · ordered ${day(med.orderedOn).split(" ")[0]}` : ""}</span>
                 </p>
                 <div className="cl-dr-actions">
-                  <button type="button" className="cl-btn cl-btn--glass" onClick={() => mark(med.id, "pickedUp")}>Picked up</button>
+                  <button type="button" className="cl-btn cl-btn--glass" onClick={() => mark(med, "pickedUp")}>Picked up</button>
                 </div>
               </article>
             ))}

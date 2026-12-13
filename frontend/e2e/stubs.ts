@@ -12,6 +12,7 @@ const ANSWERS = {
   "today-schedule": readFileSync(`${__dirname}/fixtures/today-schedule.sse`, "utf8"), // Playwright loads specs as CommonJS
   "discharge-review": readFileSync(`${__dirname}/fixtures/discharge-review.sse`, "utf8"),
   "refill-alert": readFileSync(`${__dirname}/fixtures/refill-alert.sse`, "utf8"),
+  "refill-alert-14": readFileSync(`${__dirname}/fixtures/refill-alert-14.sse`, "utf8"),
 };
 
 type Thread = { id: string; title: string; created_at: number };

@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { isoDate } from "./dates.ts";
 import { seed } from "./seed.ts";
 import * as T from "./state.ts";
-import { CareState, type Decision, type DoseStatus, type ExtractResponse, type Settings, type Slot } from "./types.ts";
+import { CareState, type Decision, type DoseStatus, type ExtractResponse, type Med, type Settings, type Slot } from "./types.ts";
 
 export { isoDate } from "./dates.ts";
 export { SLOTS, type DoseStatus, type Slot } from "./types.ts";
@@ -18,6 +18,7 @@ type Actions = {
   decideLine: (dischargeId: string, lineId: string, decision: Decision, edits?: T.LineEdits) => void;
   applyDischarge: (dischargeId: string) => void;
   markRefill: (medId: string, kind: "ordered" | "pickedUp") => void;
+  undoRefill: (prev: Pick<Med, "id" | "lastFilledOn" | "refillStatus" | "orderedOn">) => void;
   applySettings: (patch: { refillLeadDays?: number; slots?: Partial<Settings["slots"]> }) => void;
   resetDemo: () => void;
 };
@@ -42,6 +43,7 @@ export const useCareStore = create<CareState & Actions>()(
         decideLine: (dischargeId, lineId, decision, edits) => run((s) => T.decideLine(s, dischargeId, lineId, decision, edits)),
         applyDischarge: (dischargeId) => run((s) => T.applyDischarge(s, dischargeId, isoDate(), now())),
         markRefill: (medId, kind) => run((s) => T.markRefill(s, medId, kind, isoDate())),
+        undoRefill: (prev) => run((s) => T.undoRefill(s, prev)),
         applySettings: (patch) => run((s) => T.applySettings(s, patch)),
         resetDemo: () => set({ ...seed(isoDate()), restoredFromSeed: false }),
       };

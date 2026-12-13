@@ -125,6 +125,12 @@ export function markRefill(s: CareState, medId: string, kind: "ordered" | "picke
   };
 }
 
+/** Undo for Picked up: puts back the refill fields the medicine had before. */
+export function undoRefill(s: CareState, prev: Pick<Med, "id" | "lastFilledOn" | "refillStatus" | "orderedOn">): CareState {
+  if (!s.meds.some((m) => m.id === prev.id)) throw new Error(`Unknown medicine ${prev.id}`);
+  return { ...s, meds: s.meds.map((m) => (m.id === prev.id ? { ...m, lastFilledOn: prev.lastFilledOn, refillStatus: prev.refillStatus, orderedOn: prev.orderedOn } : m)) };
+}
+
 /** FR-21: throws a ZodError for an invalid value such as "25:00". */
 export function applySettings(s: CareState, patch: { refillLeadDays?: number; slots?: Partial<Settings["slots"]> }): CareState {
   const settings = Settings.parse({ ...s.settings, ...patch, slots: { ...s.settings.slots, ...patch.slots } });
