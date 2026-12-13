@@ -39,6 +39,7 @@
 .cl-dr-sheet ol { display: grid; gap: 16px; list-style: none; counter-reset: line; }
 .cl-dr-sheet li { counter-increment: line; display: flex; gap: 12px; padding: 4px 8px; border-radius: 6px; font: 400 14px/1.4 var(--cl-font-mono); color: var(--cl-text-secondary); overflow-wrap: anywhere; }
 .cl-dr-sheet li::before { content: counter(line); flex: none; min-width: 1.2em; text-align: right; }
+.cl-dr-photo { width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: var(--cl-bg-sunk); border-radius: 12px; border: 1px solid var(--cl-border-hairline); }
 .cl-dr-sheet li.is-hit { background: var(--cl-mint-tint); color: var(--cl-text-primary); }
 .cl-dr-groups { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .cl-dr-group { display: flex; flex-direction: column; gap: 10px; }

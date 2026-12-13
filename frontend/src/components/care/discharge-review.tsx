@@ -8,16 +8,20 @@ import { LabelPill, Pill } from "@/components/shell/ui";
 import { ApiError, ContractError } from "@/lib/api";
 import { allowedDecisions, isDecided } from "@/lib/care/diff";
 import { extractDischarge } from "@/lib/care/extract";
+import { shrinkPhoto } from "@/lib/care/photo";
 import { SAMPLE_DISCHARGE_TEXT } from "@/lib/care/sample-discharge";
 import { SLOTS, useCareStore } from "@/lib/care/store";
-import type { Discharge, ExtractedLine, Slot } from "@/lib/care/types";
+import type { Discharge, ExtractRequest, ExtractedLine, Slot } from "@/lib/care/types";
 import "./discharge.css";
 
 const SLOT_NAME: Record<Slot, string> = { morning: "Morning", noon: "Noon", evening: "Evening", bedtime: "Bedtime" };
 const TAG: Record<ExtractedLine["label"], string> = { NEW: "New", CHANGED: "Changed", STOPPED: "Stopped", SAME: "Same", NOT_MENTIONED: "Not mentioned" };
 const DONE: Record<ExtractedLine["decision"], string> = { pending: "", confirmed: "✓ Confirmed", rejected: "Rejected", keep: "✓ Kept", stop: "✓ Stopped" };
 
-type Phase = { kind: "intake" } | { kind: "extracting" } | { kind: "error"; message: string; text: string };
+type Phase = { kind: "intake" } | { kind: "extracting" } | { kind: "error"; message: string; req: ExtractRequest };
+
+// FR-8: photos stay in memory for this session only, never in localStorage. A reload keeps the lines, not the photo.
+const photos = new Map<string, string>();
 
 const messageOf = (e: unknown) =>
   e instanceof ApiError
@@ -41,6 +45,8 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
   const [localId, setLocalId] = useState<string>();
   const [phase, setPhase] = useState<Phase | null>(null);
   const [text, setText] = useState("");
+  const [photoErr, setPhotoErr] = useState<string>();
+  const fileRef = useRef<HTMLInputElement>(null);
   const ctrl = useRef<AbortController>(null);
   useEffect(() => () => ctrl.current?.abort(), []);
 
@@ -48,17 +54,29 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
   const id = localId ?? dischargeId;
   const d = id ? discharges.find((x) => x.id === id) : discharges.at(-1);
 
-  async function check(sheet: string) {
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoErr(undefined);
+    try {
+      check({ kind: "image", imageDataUrl: await shrinkPhoto(file), mimeType: "image/jpeg" });
+    } catch (e) {
+      setPhotoErr((e as Error).message);
+    }
+  }
+
+  async function check(req: ExtractRequest) {
     ctrl.current?.abort();
     const c = (ctrl.current = new AbortController());
     setPhase({ kind: "extracting" });
     try {
-      const res = await extractDischarge({ kind: "text", text: sheet }, c.signal);
-      setLocalId(createDischargeDraft("text", sheet, res));
+      const res = await extractDischarge(req, c.signal);
+      const newId = req.kind === "text" ? createDischargeDraft("text", req.text, res) : createDischargeDraft("photo", null, res);
+      if (req.kind === "image") photos.set(newId, req.imageDataUrl);
+      setLocalId(newId);
       setPhase(null);
     } catch (e) {
       if (c.signal.aborted) return; // Cancel or unmount, whatever error the abort surfaced as
-      setPhase({ kind: "error", message: messageOf(e), text: sheet });
+      setPhase({ kind: "error", message: messageOf(e), req });
     }
   }
 
@@ -86,11 +104,11 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
             <p>{phase.message}</p>
           </div>
           <div className="cl-dr-actions">
-            <button type="button" className="cl-btn cl-btn--mint" onClick={() => check(phase.text)}>
+            <button type="button" className="cl-btn cl-btn--mint" onClick={() => check(phase.req)}>
               Retry
             </button>
-            <button type="button" className="cl-btn cl-btn--glass" onClick={() => { setText(phase.text); setPhase({ kind: "intake" }); }}>
-              Edit the text
+            <button type="button" className="cl-btn cl-btn--glass" onClick={() => { if (phase.req.kind === "text") setText(phase.req.text); setPhase({ kind: "intake" }); }}>
+              {phase.req.kind === "text" ? "Edit the text" : "Back"}
             </button>
           </div>
         </div>
@@ -104,7 +122,7 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
       <Page title="Check the discharge sheet." sub="Line by line, before anything changes.">
         {id && !d && !phase && <p className="cl-dr-note">That review isn’t on this device.</p>}
         <div className="cl-dr-intake">
-          <form className="cl-dr-card cl-dr-intake__card" onSubmit={(e) => { e.preventDefault(); if (ok) check(text); }}>
+          <form className="cl-dr-card cl-dr-intake__card" onSubmit={(e) => { e.preventDefault(); if (ok) check({ kind: "text", text }); }}>
             <label htmlFor="cl-dr-text" className="cl-dr-strong">Paste the sheet text</label>
             <textarea
               id="cl-dr-text"
@@ -121,8 +139,20 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
               <button type="button" className="cl-btn cl-btn--glass" onClick={() => setText(SAMPLE_DISCHARGE_TEXT)}>
                 Load sample discharge
               </button>
+              <button type="button" className="cl-btn cl-btn--outline" onClick={() => fileRef.current?.click()}>
+                Upload photo
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                aria-label="Discharge sheet photo"
+                onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }}
+              />
             </div>
-            <p className="t-body-s cl-muted">Paste text or load the sample to enable “Check it”. Sample data only.</p>
+            {photoErr && <p className="cl-dr-err" role="alert">{photoErr}</p>}
+            <p className="t-body-s cl-muted">Paste text, load the sample, or upload a photo of the sheet. Sample data only.</p>
           </form>
           <div className="cl-dr-side">
             {/* eslint-disable-next-line @next/next/no-img-element -- Figma illustration, decorative */}
@@ -186,12 +216,19 @@ function Review({ d }: { d: Discharge }) {
       sub={pharmacist ? `${pharmacist} need${pharmacist === 1 ? "s" : ""} the pharmacist.` : "Nothing changes until you press Apply."}
     >
       <div className="cl-dr-review">
-        {sheet.length > 0 && (
+        {(sheet.length > 0 || d.source === "photo") && (
           <aside className="cl-dr-card cl-dr-sheet" aria-label="The sheet">
             <div className="cl-dr-sheet__head">
               <span className="cl-dr-strong">The sheet</span>
               {d.sourceText === SAMPLE_DISCHARGE_TEXT && <span className="t-label-mono cl-muted">Sample data</span>}
             </div>
+            {d.source === "photo" &&
+              (photos.has(d.id) ? (
+                // eslint-disable-next-line @next/next/no-img-element -- in-memory data URL
+                <img className="cl-dr-photo" src={photos.get(d.id)} alt="Photo of the discharge sheet" />
+              ) : (
+                <p className="t-body-s cl-muted">The photo isn’t kept after a reload. The lines are saved.</p>
+              ))}
             <ol>
               {sheet.map((s, i) => (
                 <li key={i} className={hit && lineNo(hit) === i + 1 ? "is-hit" : undefined}>

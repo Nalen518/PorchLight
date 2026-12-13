@@ -186,3 +186,49 @@ test("a stored review whose id isn't on this device shows the intake with a note
   await expect(page.getByRole("heading", { name: "Check the discharge sheet." })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("That review isn’t on this device.")).toBeVisible();
 });
+
+test("photo: shrunk to 1600 px, sent as JPEG, shown beside the lines, gone after a reload", async ({ page }) => {
+  const { extractBodies } = await stubBackend(page, { answers: ["discharge-review"] });
+  await openReview(page);
+  const png = await page.evaluate(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 3000, height: 2000 });
+    c.getContext("2d")!.fillRect(0, 0, 3000, 2000);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByLabel("Discharge sheet photo").setInputFiles({ name: "sheet.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+
+  await expect(page.getByRole("heading", { name: "7 lines to check." })).toBeVisible();
+  const body = extractBodies[0] as { kind: string; mimeType: string; imageDataUrl: string };
+  expect([body.kind, body.mimeType]).toEqual(["image", "image/jpeg"]);
+  const size = await page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  }, body.imageDataUrl);
+  expect(size).toEqual([1600, 1067]);
+  await expect(page.getByRole("img", { name: "Photo of the discharge sheet" })).toBeVisible();
+
+  // Photos live in memory only (FR-8): the lines survive a reload, the photo doesn't.
+  const s = await stored(page);
+  expect(JSON.stringify(s)).not.toContain("data:image");
+});
+
+test("photo: after a reload the lines are kept and a note says the photo isn't", async ({ page }) => {
+  const s = createDischargeDraft(seed(TODAY), "photo", null, SAMPLE_EXTRACT, "d1", `${TODAY}T09:00:00Z`);
+  await page.addInitScript((state) => localStorage.setItem("careloop:v1", JSON.stringify({ state, version: 1 })), s);
+  await stubBackend(page, { threads: [PAST], items: pastAnswer("DischargeReview()") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "History" }).locator("visible=true").click();
+  await page.getByRole("dialog", { name: "History" }).getByText(PAST.title).click();
+  await expect(page.getByRole("heading", { name: "7 lines to check." })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("The photo isn’t kept after a reload. The lines are saved.")).toBeVisible();
+});
+
+test("photo: a file that isn't JPEG, PNG or WebP is refused before upload", async ({ page }) => {
+  const { extractBodies } = await stubBackend(page, { answers: ["discharge-review"] });
+  await openReview(page);
+  await page.getByLabel("Discharge sheet photo").setInputFiles({ name: "sheet.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
+  await expect(page.getByText("Use a JPEG, PNG or WebP photo.")).toBeVisible();
+  expect(extractBodies).toHaveLength(0);
+});
