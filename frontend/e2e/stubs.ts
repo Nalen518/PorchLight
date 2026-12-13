@@ -24,6 +24,7 @@ type Opts = {
   answers?: (keyof typeof ANSWERS)[];
   /** /api/discharge/extract responses in order (contract mocks); the last one repeats. */
   extract?: (keyof typeof EXTRACT_SCENARIOS)[];
+  extractDelayMs?: number;
 };
 
 /**
@@ -71,10 +72,11 @@ export async function stubBackend(page: Page, opts: Opts = {}) {
       body: ANSWERS[pick(opts.answers, chatBodies.length - 1, "today-schedule")],
     });
   });
-  await page.route("**/api/discharge/extract", (r) => {
+  await page.route("**/api/discharge/extract", async (r) => {
     extractBodies.push(r.request().postDataJSON());
+    if (opts.extractDelayMs) await new Promise((res) => setTimeout(res, opts.extractDelayMs));
     const { status, body } = EXTRACT_SCENARIOS[pick(opts.extract, extractBodies.length - 1, "ok")];
-    return r.fulfill({ status, json: body });
+    return r.fulfill({ status, json: body }).catch(() => {}); // the page may have cancelled it
   });
   return { chatBodies, extractBodies, outside };
 }

@@ -57,7 +57,7 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
       setLocalId(createDischargeDraft("text", sheet, res));
       setPhase(null);
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
+      if (c.signal.aborted) return; // Cancel or unmount, whatever error the abort surfaced as
       setPhase({ kind: "error", message: messageOf(e), text: sheet });
     }
   }
@@ -79,7 +79,7 @@ function DischargeReviewView({ dischargeId }: { dischargeId?: string }) {
 
   if (phase?.kind === "error") {
     return (
-      <Page title="Couldn’t read the sheet." sub="Nothing was changed.">
+      <Page title="The sheet wasn’t checked." sub="Nothing was changed.">
         <div className="cl-dr-card cl-dr-error" role="alert">
           <div className="cl-dr-error__body">
             <Pill form="tablet" />
@@ -166,7 +166,7 @@ function Review({ d }: { d: Discharge }) {
 
   const decided = d.lines.filter(isDecided).length;
   const left = d.lines.length - decided;
-  const pharmacist = d.lines.filter((l) => groupOf(l) === "CHECK").length;
+  const pharmacist = d.lines.filter((l) => l.check === "timing" || l.label === "NOT_MENTIONED").length;
   const sheet = d.sourceText?.split("\n") ?? [];
   const lineNo = (l: ExtractedLine) => (l.sourceQuote ? sheet.findIndex((s) => s.includes(l.sourceQuote)) + 1 : 0);
   const hit = d.lines.find((l) => l.id === selected);
@@ -278,6 +278,7 @@ function Line({ d, l, no, patient, onSelect }: { d: Discharge; l: ExtractedLine;
       ? `${med.strengthText} → ${l.strengthText}`
       : (l.strengthText ?? (l.label === "STOPPED" || l.label === "NOT_MENTIONED" ? "" : "? check"));
   const where = no ? ` · sheet line ${no}` : "";
+  const sameSlots = !!med && med.slots.length === l.slots.length && med.slots.every((x) => l.slots.includes(x));
   const detail =
     l.check === "illegible"
       ? "Part of this line couldn’t be read."
@@ -288,7 +289,7 @@ function Line({ d, l, no, patient, onSelect }: { d: Discharge; l: ExtractedLine;
           : l.label === "STOPPED"
             ? `Stop${l.matchedMedId ? "" : ` · not on ${patient}’s list`}${where}`
             : l.label === "CHANGED" || l.label === "SAME"
-              ? `${l.instructionsText ?? ""}${l.slots.length ? ` · ${slotText(l.slots)} (current time kept)` : ""}${where}`
+              ? `${l.instructionsText ?? ""}${l.slots.length ? ` · ${slotText(l.slots)}${sameSlots ? " (current time kept)" : ""}` : ""}${where}`
               : `${l.instructionsText ?? "? check"}${where}`;
   const ask =
     l.check === "illegible"
@@ -425,7 +426,7 @@ function Applied({ d, onAnother }: { d: Discharge; onAnother: () => void }) {
         {added > 0 && <span className="cl-dr-tag cl-dr-tag--NEW t-label-mono">{added} new</span>}
         {changed > 0 && <span className="cl-dr-tag cl-dr-tag--CHANGED t-label-mono">{changed} changed</span>}
         {stopped > 0 && <span className="cl-dr-tag cl-dr-tag--STOPPED t-label-mono">{stopped} stopped</span>}
-        {kept > 0 && <span className="t-body-s cl-dr-secondary">+ {kept} kept after asking the pharmacist</span>}
+        {kept > 0 && <span className="t-body-s cl-dr-secondary">+ {kept} kept as before</span>}
       </p>
       <div className="cl-dr-actions cl-dr-actions--center">
         <button type="button" className="cl-btn cl-btn--mint" onClick={() => triggerAction(`What does ${patient} need today?`)}>

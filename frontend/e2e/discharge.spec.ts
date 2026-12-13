@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { SAMPLE_EXTRACT } from "../src/lib/care/fixtures.ts";
 import { SAMPLE_DISCHARGE_TEXT } from "../src/lib/care/sample-discharge.ts";
-import { stubBackend } from "./stubs.ts";
+import { seed } from "../src/lib/care/seed.ts";
+import { createDischargeDraft, decideLine } from "../src/lib/care/state.ts";
+import { stubBackend, TODAY } from "./stubs.ts";
 
 const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("careloop:v1") ?? "{}").state as { discharges: { status: string }[]; meds: { id: string; name: string; active: boolean }[] });
@@ -62,7 +65,7 @@ test("sample sheet: review every line, apply, then see today's schedule", async 
   await expect(page.getByRole("heading", { name: "Discharge applied." })).toBeVisible();
   // Furosemide added, Lisinopril changed; Ibuprofen wasn't on Dad's list, so stopping it changes nothing.
   await expect(page.getByText("2 changes saved to Dad’s list.")).toBeVisible();
-  await expect(page.getByText("+ 2 kept after asking the pharmacist")).toBeVisible();
+  await expect(page.getByText("+ 2 kept as before")).toBeVisible();
   const s = await stored(page);
   expect(s.discharges.map((d) => d.status)).toEqual(["applied"]);
   expect(s.meds.filter((m) => m.active).map((m) => m.name)).toContain("Furosemide");
@@ -81,7 +84,7 @@ for (const scenario of ["tooLarge", "nothingFound", "gateway"] as const) {
     await page.getByRole("button", { name: "Check it" }).click();
 
     const alert = page.getByRole("alert").filter({ has: page.getByRole("button", { name: "Retry" }) });
-    await expect(page.getByRole("heading", { name: "Couldn’t read the sheet." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The sheet wasn’t checked." })).toBeVisible();
     await expect(page.getByText("Nothing was changed.")).toBeVisible();
     const { EXTRACT_SCENARIOS } = await import("../src/lib/care/fixtures.ts");
     await expect(alert).toContainText(EXTRACT_SCENARIOS[scenario].body.error.message);
@@ -136,4 +139,50 @@ test("dev mock switch answers from the contract mocks without calling the route"
   await page.getByRole("button", { name: "Check it" }).click();
   await expect(page.getByText("No medications found. Try a clearer photo or paste the text.")).toBeVisible();
   expect(extractBodies).toHaveLength(0);
+});
+
+test("Cancel while reading stops the request and shows the intake, not an error", async ({ page }) => {
+  await stubBackend(page, { answers: ["discharge-review"], extractDelayMs: 3000 });
+  await openReview(page);
+  await page.getByRole("button", { name: "Load sample discharge" }).click();
+  await page.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByRole("heading", { name: "Reading the sheet…" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: "Check the discharge sheet." })).toBeVisible();
+  await page.waitForTimeout(3500); // past the stub's answer
+  await expect(page.getByRole("heading", { name: "Check the discharge sheet." })).toBeVisible();
+  expect((await stored(page))?.discharges ?? []).toHaveLength(0);
+});
+
+// §3.3: a stored answer re-renders from the store, so decisions survive a reload.
+const PAST = { id: "c2", title: "Here are Dad's discharge papers", created_at: Math.floor(new Date(`${TODAY}T09:00:00`).getTime() / 1000) };
+const pastAnswer = (code: string) => ({
+  c2: [
+    { id: "i1", type: "message", role: "user", content: PAST.title },
+    { id: "i2", type: "message", role: "assistant", content: `root = Col([r])\nr = ${code}` },
+  ],
+});
+
+test("a stored review keeps its decisions after a reload; an unknown id says so", async ({ page }) => {
+  let s = createDischargeDraft(seed(TODAY), "text", SAMPLE_DISCHARGE_TEXT, SAMPLE_EXTRACT, "d1", `${TODAY}T09:00:00Z`);
+  const lis = s.discharges[0].lines.find((l) => l.name === "Lisinopril")!;
+  s = decideLine(s, "d1", lis.id, "confirmed");
+  await page.addInitScript((state) => localStorage.setItem("careloop:v1", JSON.stringify({ state, version: 1 })), s);
+
+  await stubBackend(page, { threads: [PAST], items: pastAnswer("DischargeReview()") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "History" }).locator("visible=true").click();
+  await page.getByRole("dialog", { name: "History" }).getByText(PAST.title).click();
+  await expect(page.getByRole("heading", { name: "7 lines to check." })).toBeVisible({ timeout: 20_000 });
+  await expect(line(page, "Lisinopril").getByText("✓ Confirmed")).toBeVisible();
+  await expect(page.getByText("3 of 7 decided · 4 still to decide")).toBeVisible();
+});
+
+test("a stored review whose id isn't on this device shows the intake with a note", async ({ page }) => {
+  await stubBackend(page, { threads: [PAST], items: pastAnswer('DischargeReview("gone")') });
+  await page.goto("/");
+  await page.getByRole("button", { name: "History" }).locator("visible=true").click();
+  await page.getByRole("dialog", { name: "History" }).getByText(PAST.title).click();
+  await expect(page.getByRole("heading", { name: "Check the discharge sheet." })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("That review isn’t on this device.")).toBeVisible();
 });
