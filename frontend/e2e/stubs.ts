@@ -4,8 +4,14 @@ import type { Page } from "@playwright/test";
 
 export const TODAY = "2026-12-12";
 
-/** Recorded once from the real /api/chat (Dec 13, "What does Dad need today?"). */
-const RECORDED_ANSWER = readFileSync(`${__dirname}/fixtures/today-schedule.sse`, "utf8"); // Playwright loads specs as CommonJS
+import { EXTRACT_SCENARIOS } from "../src/lib/care/fixtures.ts";
+
+// today-schedule: recorded once from the real /api/chat (Dec 13, "What does Dad need today?").
+// discharge-review: hand-made in the same protocol; not yet checked against a real model answer.
+const ANSWERS = {
+  "today-schedule": readFileSync(`${__dirname}/fixtures/today-schedule.sse`, "utf8"), // Playwright loads specs as CommonJS
+  "discharge-review": readFileSync(`${__dirname}/fixtures/discharge-review.sse`, "utf8"),
+};
 
 type Thread = { id: string; title: string; created_at: number };
 type Opts = {
@@ -14,6 +20,10 @@ type Opts = {
   /** Stored items per conversation id, in the OpenUI Cloud item shape. */
   items?: Record<string, unknown[]>;
   fail?: { token?: boolean; list?: boolean; items?: boolean };
+  /** Chat answers in order; the last one repeats. Default: today-schedule. */
+  answers?: (keyof typeof ANSWERS)[];
+  /** /api/discharge/extract responses in order (contract mocks); the last one repeats. */
+  extract?: (keyof typeof EXTRACT_SCENARIOS)[];
 };
 
 /**
@@ -22,6 +32,8 @@ type Opts = {
  */
 export async function stubBackend(page: Page, opts: Opts = {}) {
   const chatBodies: Record<string, unknown>[] = [];
+  const extractBodies: Record<string, unknown>[] = [];
+  const pick = <T,>(list: T[] | undefined, n: number, fallback: T) => (list?.length ? list[Math.min(n, list.length - 1)] : fallback);
   const outside: string[] = [];
   await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00`));
 
@@ -56,8 +68,13 @@ export async function stubBackend(page: Page, opts: Opts = {}) {
     return r.fulfill({
       status: 200,
       headers: { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" },
-      body: RECORDED_ANSWER,
+      body: ANSWERS[pick(opts.answers, chatBodies.length - 1, "today-schedule")],
     });
   });
-  return { chatBodies, outside };
+  await page.route("**/api/discharge/extract", (r) => {
+    extractBodies.push(r.request().postDataJSON());
+    const { status, body } = EXTRACT_SCENARIOS[pick(opts.extract, extractBodies.length - 1, "ok")];
+    return r.fulfill({ status, json: body });
+  });
+  return { chatBodies, extractBodies, outside };
 }
