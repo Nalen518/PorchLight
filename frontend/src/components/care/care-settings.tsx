@@ -34,20 +34,24 @@ function CareSettingsView(p: Props) {
   const fromHistory = useContext(FromHistory);
   const triggerAction = useTriggerAction();
   const [done, setDone] = useState<"applied" | "cancelled" | null>(null);
+  const [applied, setApplied] = useState({ title: "", text: "" }); // fixed at Apply: afterwards the values match and nothing differs
   const [err, setErr] = useState<string>();
 
-  const slots = SLOTS.filter((k) => p[PROP[k]] != null);
+  const proposedSlots = SLOTS.filter((k) => p[PROP[k]] != null);
   const patch = {
     ...(p.proposedRefillLeadDays != null && { refillLeadDays: p.proposedRefillLeadDays }),
-    slots: Object.fromEntries(slots.map((k) => [k, p[PROP[k]] as string])) as Partial<Settings["slots"]>,
+    slots: Object.fromEntries(proposedSlots.map((k) => [k, p[PROP[k]] as string])) as Partial<Settings["slots"]>,
   };
-  const changes: Change[] = [
-    ...slots.map((k) => ({ key: k, label: SLOT_LABEL[k], cur: s.settings.slots[k], next: patch.slots[k]! })),
+  const proposed: Change[] = [
+    ...proposedSlots.map((k) => ({ key: k, label: SLOT_LABEL[k], cur: s.settings.slots[k], next: patch.slots[k]! })),
     ...(patch.refillLeadDays != null ? [{ key: "refillLeadDays" as const, label: "Refill warning", cur: days(s.settings.refillLeadDays), next: days(patch.refillLeadDays) }] : []),
   ];
+  // The model may repeat a value that's already set; only real differences are changes.
+  const changes = proposed.filter((c) => c.cur !== c.next);
+  const slots = proposedSlots.filter((k) => s.settings.slots[k] !== patch.slots[k]);
   const valid = Settings.safeParse({ ...s.settings, ...patch, slots: { ...s.settings.slots, ...patch.slots } }).success;
   const moving = s.meds.filter((m) => m.active).flatMap((m) => m.slots.filter((k) => slots.includes(k)).map((k) => ({ m, k })));
-  const unchanged = changes.every((c) => c.cur === c.next);
+  const unchanged = !changes.length;
   const one = changes.length === 1 ? changes[0] : null;
 
   if (streaming) {
@@ -60,7 +64,7 @@ function CareSettingsView(p: Props) {
     );
   }
 
-  if (!changes.length) {
+  if (!proposed.length) {
     return (
       <Shell label="Care settings" title="Care settings." sub="Nothing to change. Ask to move a dose time or the refill warning.">
         <dl className="cl-dr-card cl-cs-list">
@@ -74,7 +78,7 @@ function CareSettingsView(p: Props) {
   }
 
   if (!valid) {
-    const bad = changes.find((c) => (c.key === "refillLeadDays" ? !Settings.shape.refillLeadDays.safeParse(p.proposedRefillLeadDays).success : !Settings.shape.slots.shape.morning.safeParse(c.next).success));
+    const bad = proposed.find((c) => (c.key === "refillLeadDays" ? !Settings.shape.refillLeadDays.safeParse(p.proposedRefillLeadDays).success : !Settings.shape.slots.shape.morning.safeParse(c.next).success));
     return (
       <Shell label="Care settings">
         <div className="cl-dr-card cl-cs-error" role="alert">
@@ -97,11 +101,9 @@ function CareSettingsView(p: Props) {
     return (
       <Shell label="Care settings">
         <div className="cl-dr-card cl-cs-done">
-          <h2 className="cl-dr-strong cl-cs-big">{one ? `${one.label} is now ${one.next}.` : "Settings updated."}</h2>
+          <h2 className="cl-dr-strong cl-cs-big">{applied.title}</h2>
           <span className="cl-cs-tag cl-cs-tag--ok t-label-mono">Applied</span>
-          <p className="cl-dr-secondary">
-            {slots.length ? `${moving.length} ${moving.length === 1 ? "dose" : "doses"} moved. Today’s schedule is updated.` : `Refill warnings now start ${patch.refillLeadDays} days ahead.`}
-          </p>
+          <p className="cl-dr-secondary">{applied.text}</p>
           {seeToday}
         </div>
       </Shell>
@@ -121,10 +123,11 @@ function CareSettingsView(p: Props) {
 
   if (unchanged) {
     // Values already match: after a reload this is the applied card (contract §3.4); fresh, it was never needed.
+    const same = proposed.length === 1 ? proposed[0] : null;
     return (
       <Shell label="Care settings">
         <div className="cl-dr-card cl-cs-done">
-          <h2 className="cl-dr-strong cl-cs-big">{one ? `${one.label} is ${fromHistory ? "" : "already "}${one.next}.` : fromHistory ? "Settings are as proposed." : "Settings are already like this."}</h2>
+          <h2 className="cl-dr-strong cl-cs-big">{same ? `${same.label} is ${fromHistory ? "" : "already "}${same.next}.` : fromHistory ? "Settings are as proposed." : "Settings are already like this."}</h2>
           {fromHistory && <span className="cl-cs-tag cl-cs-tag--ok t-label-mono">Applied</span>}
           <p className="cl-dr-secondary">Nothing to apply.</p>
           {seeToday}
@@ -150,6 +153,10 @@ function CareSettingsView(p: Props) {
     setErr(undefined);
     try {
       s.applySettings(patch);
+      setApplied({
+        title: one ? `${one.label} is now ${one.next}.` : "Settings updated.",
+        text: slots.length ? `${moving.length} ${moving.length === 1 ? "dose" : "doses"} moved. Today’s schedule is updated.` : `Refill warnings now start ${patch.refillLeadDays} days ahead.`,
+      });
       setDone("applied");
     } catch (e) {
       setErr((e as Error).message);

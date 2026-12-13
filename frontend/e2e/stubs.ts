@@ -17,6 +17,7 @@ const ANSWERS = {
   "settings-invalid": readFileSync(`${__dirname}/fixtures/settings-invalid.sse`, "utf8"),
   "settings-empty": readFileSync(`${__dirname}/fixtures/settings-empty.sse`, "utf8"),
   "settings-lead": readFileSync(`${__dirname}/fixtures/settings-lead.sse`, "utf8"),
+  "settings-same": readFileSync(`${__dirname}/fixtures/settings-same.sse`, "utf8"),
 };
 
 type Thread = { id: string; title: string; created_at: number };

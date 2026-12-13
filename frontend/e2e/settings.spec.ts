@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { seed } from "../src/lib/care/seed.ts";
 import { stubBackend, TODAY } from "./stubs.ts";
 
-type Answer = "settings-morning" | "settings-invalid" | "settings-empty" | "settings-lead";
+type Answer = "settings-morning" | "settings-invalid" | "settings-empty" | "settings-lead" | "settings-same";
 const settings = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("careloop:v1") ?? "{}").state?.settings as { refillLeadDays: number; slots: Record<string, string> } | undefined);
 
@@ -28,6 +28,13 @@ test("FR-20: morning to 09:00 shows current → proposed and the doses that move
   await expect(page.getByRole("heading", { name: "Morning is now 09:00." })).toBeVisible();
   await expect(page.getByText("3 doses moved. Today’s schedule is updated.")).toBeVisible();
   expect((await settings(page))?.slots.morning).toBe("09:00");
+});
+
+test("a proposed value that's already set isn't shown as a change", async ({ page }) => {
+  await ask(page, "settings-same");
+  await expect(page.getByRole("heading", { name: "Move morning to 09:00?" })).toBeVisible();
+  await expect(page.getByText("3 doses would move.", { exact: false })).toBeVisible();
+  await expect(page.getByText("12:00 → 12:00")).toHaveCount(0);
 });
 
 test("FR-21: Cancel throws the proposal away", async ({ page }) => {
