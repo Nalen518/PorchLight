@@ -126,6 +126,7 @@ test("desktop slot chain sits on one row", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop-1280", "mobile wraps by design");
   await stubBackend(page);
   await page.goto("/");
+  await expect(page.locator(".cl-slot").first()).toBeVisible(); // evaluateAll doesn't wait for Home to mount
   const tops = await page.locator(".cl-slot").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
 });
