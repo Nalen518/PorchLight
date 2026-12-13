@@ -220,6 +220,10 @@
     "RefillAlert": {
       "signature": "RefillAlert(withinDays?: number)",
       "description": "Medications running low within N days, with order/pick-up buttons. Use for refills, pharmacy, running out."
+    },
+    "CareSettings": {
+      "signature": "CareSettings(proposedRefillLeadDays?: number, proposedMorning?: string, proposedNoon?: string, proposedEvening?: string, proposedBedtime?: string, reason?: string)",
+      "description": "Proposes a settings change for the caregiver to approve. Pass only the values to change; times are 24-hour HH:MM, refill warning days 1–14. Use when the caregiver asks to move dose times or change refill warning days."
     }
   },
   "componentGroups": [
@@ -721,6 +725,9 @@
       },
       "RefillAlert": {
         "$ref": "#/$defs/RefillAlert"
+      },
+      "CareSettings": {
+        "$ref": "#/$defs/CareSettings"
       }
     },
     "required": [
@@ -778,7 +785,8 @@
       "HtmlView",
       "TodaySchedule",
       "DischargeReview",
-      "RefillAlert"
+      "RefillAlert",
+      "CareSettings"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2508,6 +2516,60 @@
         },
         "additionalProperties": false,
         "description": "Medications running low within N days, with order/pick-up buttons. Use for refills, pharmacy, running out."
+      },
+      "CareSettings": {
+        "type": "object",
+        "properties": {
+          "proposedRefillLeadDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposedMorning": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proposedNoon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proposedEvening": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proposedBedtime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 140
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Proposes a settings change for the caregiver to approve. Pass only the values to change; times are 24-hour HH:MM, refill warning days 1–14. Use when the caregiver asks to move dose times or change refill warning days."
       }
     },
     "functions": {
@@ -4123,7 +4185,8 @@
       "Never write medication names or doses into CareLoop component props; CareLoop components read them from the app.",
       "When the caregiver asks what is due today or about today's doses, answer with TodaySchedule, optionally with one short sentence.",
       "When the caregiver mentions discharge papers, leaving hospital, or a new prescription sheet, answer with DischargeReview, optionally with one short sentence. Pass dischargeId only when careContext.discharge has one; never invent it.",
-      "When the caregiver asks about refills, the pharmacy, or medicine running out, answer with RefillAlert, optionally with one short sentence. Pass withinDays only when the caregiver names a number of days."
+      "When the caregiver asks about refills, the pharmacy, or medicine running out, answer with RefillAlert, optionally with one short sentence. Pass withinDays only when the caregiver names a number of days.",
+      "When the caregiver asks to move a dose time or change the refill warning, answer with CareSettings, passing only the values to change as 24-hour HH:MM times (\"move morning to 9\" means proposedMorning \"09:00\"). Never apply a change yourself."
     ],
     "examples": [
       "Example 1: A guest stepper that rescales a shopping list, with a checklist and a button that clears it:\n\nroot = Col([title, card])\ncard = Card([stepper, list, clear])\n$guests = 4\n$got = []\ntitle = Title(\"Pasta night for \" + @Plural($guests, \"guest\"), \"lg\")\nstepper = Row([IconButton(\"minus\", @Set($guests, @Clamp($guests - 1, 1, 20)), \"Fewer\"), Text($guests + \"\", \"lg\", null, \"semibold\"), IconButton(\"plus\", @Set($guests, @Clamp($guests + 1, 1, 20)), \"More\")], 3)\nlines = @Each(base, \"i\", {name: i.name, qty: @Round(i.qty * $guests / 4) + i.unit})\nlist = Col(@Each(lines, \"l\", Pressable([Row([Icon(@Includes($got, l.name) ? \"check-circle\" : \"circle\", \"sm\"), Text(l.qty + \" \" + l.name, \"sm\", null, null, false, @Includes($got, l.name))], 2)], @Set($got, @Toggle($got, l.name)), @Includes($got, l.name), 2)), 1)\nclear = Button(\"Clear ticks\", @Set($got, []), \"outline\", null, \"sm\", \"rotate-ccw\", @Count($got) == 0)\nbase = [{name: \"spaghetti\", qty: 400, unit: \" g\"}, {name: \"tomatoes\", qty: 6, unit: \"\"}, {name: \"parmesan\", qty: 80, unit: \" g\"}]",

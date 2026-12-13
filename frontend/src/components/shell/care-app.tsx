@@ -1,5 +1,6 @@
 "use client";
 
+import { FromHistory } from "../care/care-settings";
 import "./shell.css";
 
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
@@ -72,6 +73,7 @@ export default function CareApp() {
 function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => void }) {
   const [view, setView] = useState<"home" | "answer">("home");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [fromHistory, setFromHistory] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
   const isRunning = useThread((s) => s.isRunning);
   const processMessage = useThread((s) => s.processMessage);
@@ -84,6 +86,7 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
     const content = text.trim();
     if (!content || isRunning) return;
     if (view === "home") switchToNewThread(); // every question from Home starts its own thread
+    setFromHistory(false);
     setView("answer");
     void processMessage({ role: "user", content });
   };
@@ -139,7 +142,9 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
         {view === "home" ? (
           <Home v={v} patient={care.patient.name} askBar={askBar(`Ask CareLoop about ${care.patient.name}’s care…`)} onAsk={ask} />
         ) : (
-          <Answer onHome={() => setView("home")} onAsk={ask} />
+          <FromHistory.Provider value={fromHistory}>
+            <Answer onHome={() => setView("home")} onAsk={ask} />
+          </FromHistory.Provider>
         )}
         <footer className="cl-footer t-body-s cl-muted">CareLoop organises information. It is not medical advice.</footer>
       </main>
@@ -155,6 +160,7 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
           }}
           onOpen={() => {
             setHistoryOpen(false);
+            setFromHistory(true);
             setView("answer");
           }}
         />
