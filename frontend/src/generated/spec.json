@@ -216,6 +216,10 @@
     "DischargeReview": {
       "signature": "DischargeReview(dischargeId?: string)",
       "description": "Hospital discharge sheet review. Without dischargeId shows intake (paste text, load sample); with dischargeId shows the line-by-line diff to confirm. Use whenever the caregiver mentions discharge, leaving hospital, or new prescription papers. Reads medication data itself: never pass medication names or doses."
+    },
+    "RefillAlert": {
+      "signature": "RefillAlert(withinDays?: number)",
+      "description": "Medications running low within N days, with order/pick-up buttons. Use for refills, pharmacy, running out."
     }
   },
   "componentGroups": [
@@ -714,6 +718,9 @@
       },
       "DischargeReview": {
         "$ref": "#/$defs/DischargeReview"
+      },
+      "RefillAlert": {
+        "$ref": "#/$defs/RefillAlert"
       }
     },
     "required": [
@@ -770,7 +777,8 @@
       "G",
       "HtmlView",
       "TodaySchedule",
-      "DischargeReview"
+      "DischargeReview",
+      "RefillAlert"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2488,6 +2496,18 @@
         },
         "additionalProperties": false,
         "description": "Hospital discharge sheet review. Without dischargeId shows intake (paste text, load sample); with dischargeId shows the line-by-line diff to confirm. Use whenever the caregiver mentions discharge, leaving hospital, or new prescription papers. Reads medication data itself: never pass medication names or doses."
+      },
+      "RefillAlert": {
+        "type": "object",
+        "properties": {
+          "withinDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "additionalProperties": false,
+        "description": "Medications running low within N days, with order/pick-up buttons. Use for refills, pharmacy, running out."
       }
     },
     "functions": {
@@ -4102,7 +4122,8 @@
       "Never give dosing, interaction, or clinical advice; say to ask the pharmacist or doctor.",
       "Never write medication names or doses into CareLoop component props; CareLoop components read them from the app.",
       "When the caregiver asks what is due today or about today's doses, answer with TodaySchedule, optionally with one short sentence.",
-      "When the caregiver mentions discharge papers, leaving hospital, or a new prescription sheet, answer with DischargeReview, optionally with one short sentence. Pass dischargeId only when careContext.discharge has one; never invent it."
+      "When the caregiver mentions discharge papers, leaving hospital, or a new prescription sheet, answer with DischargeReview, optionally with one short sentence. Pass dischargeId only when careContext.discharge has one; never invent it.",
+      "When the caregiver asks about refills, the pharmacy, or medicine running out, answer with RefillAlert, optionally with one short sentence. Pass withinDays only when the caregiver names a number of days."
     ],
     "examples": [
       "Example 1: A guest stepper that rescales a shopping list, with a checklist and a button that clears it:\n\nroot = Col([title, card])\ncard = Card([stepper, list, clear])\n$guests = 4\n$got = []\ntitle = Title(\"Pasta night for \" + @Plural($guests, \"guest\"), \"lg\")\nstepper = Row([IconButton(\"minus\", @Set($guests, @Clamp($guests - 1, 1, 20)), \"Fewer\"), Text($guests + \"\", \"lg\", null, \"semibold\"), IconButton(\"plus\", @Set($guests, @Clamp($guests + 1, 1, 20)), \"More\")], 3)\nlines = @Each(base, \"i\", {name: i.name, qty: @Round(i.qty * $guests / 4) + i.unit})\nlist = Col(@Each(lines, \"l\", Pressable([Row([Icon(@Includes($got, l.name) ? \"check-circle\" : \"circle\", \"sm\"), Text(l.qty + \" \" + l.name, \"sm\", null, null, false, @Includes($got, l.name))], 2)], @Set($got, @Toggle($got, l.name)), @Includes($got, l.name), 2)), 1)\nclear = Button(\"Clear ticks\", @Set($got, []), \"outline\", null, \"sm\", \"rotate-ccw\", @Count($got) == 0)\nbase = [{name: \"spaghetti\", qty: 400, unit: \" g\"}, {name: \"tomatoes\", qty: 6, unit: \"\"}, {name: \"parmesan\", qty: 80, unit: \" g\"}]",
