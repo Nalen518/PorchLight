@@ -1,0 +1,40 @@
+/* VisitBrief, from Figma "06 · Visit Brief" (42:3704, 42:3809 print, 42:3872 states, 42:4080 mobile). */
+.cl-vb-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; width: 100%; }
+.cl-vb-mint .cl-label { background: var(--cl-mint-tint); color: var(--cl-mint-strong); border-color: transparent; }
+.cl-vb-buttons { flex: none; margin-bottom: 22px; }
+.cl-vb-copied { color: var(--cl-mint-strong); font: 500 14px/1.45 var(--cl-font-sans); }
+.cl-vb-stage { width: 100%; padding: 40px; background: var(--cl-bg-sunk); border-radius: var(--cl-radius-card); }
+.cl-vb-sheet { max-width: 720px; margin: 0 auto; padding: 48px 56px; background: var(--cl-bg-raised); color: var(--cl-text-primary); border-radius: 6px; box-shadow: 0 24px 60px -24px #0000002a, 0 1px 2px #3d2e000d; }
+.cl-vb-head { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 20px; border-bottom: 2px solid var(--cl-text-primary); }
+.cl-vb-head img { margin-top: 6px; }
+.cl-vb-h { font: 600 18px/1.4 var(--cl-font-sans); }
+.cl-vb-sec { display: flex; gap: 10px; align-items: baseline; margin: 22px 0 8px; font: 500 16px/1.5 var(--cl-font-sans); }
+.cl-vb-sec .t-label-mono { color: var(--cl-text-secondary); }
+.cl-vb-list { display: flex; flex-direction: column; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.cl-vb-list li { display: flex; align-items: center; gap: 10px; }
+.cl-vb-qs li { align-items: flex-start; }
+.cl-vb-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--cl-border-hairline); border-radius: 10px; margin-bottom: 8px; font: 400 14px/1.45 var(--cl-font-sans); }
+.cl-vb-table th, .cl-vb-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--cl-border-hairline); }
+.cl-vb-table tr:last-child td { border-bottom: 0; }
+.cl-vb-table th { font-weight: 500; color: var(--cl-text-secondary); }
+.cl-vb-foot { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--cl-border-hairline); }
+.cl-vb-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 520px; }
+.cl-vb .cl-skel { width: 100%; max-width: 520px; }
+
+@media (max-width: 767px) {
+  .cl-vb-top { flex-direction: column-reverse; align-items: flex-start; }
+  .cl-vb-buttons { margin-bottom: 0; }
+  .cl-vb-stage { padding: 0; background: none; }
+  .cl-vb-sheet { padding: 24px 20px; }
+  .cl-vb-list li { align-items: flex-start; }
+}
+
+/* Figma 42:3809: A4, only the sheet, black ink, no tints. Everything that isn't the sheet or one of its parents is removed. */
+@media print {
+  body *:not(:has(.cl-vb-sheet)):not(.cl-vb-sheet):not(.cl-vb-sheet *) { display: none !important; }
+  body, body *:has(.cl-vb-sheet) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; max-width: none !important; min-height: 0 !important; }
+  .cl-vb-sheet, .cl-vb-sheet * { color: #000 !important; background: none !important; box-shadow: none !important; }
+  .cl-vb-sheet { max-width: none; padding: 0; }
+  .cl-vb-sheet .cl-dr-tag { border: 1px solid #000; }
+  @page { size: A4; margin: 16mm; }
+}
