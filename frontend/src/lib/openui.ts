@@ -15,7 +15,7 @@ export async function visitorId(): Promise<string> {
   const id = jar.get(VISITOR_COOKIE)?.value;
   if (id && UUID.test(id)) return id;
   const fresh = crypto.randomUUID();
-  jar.set(VISITOR_COOKIE, fresh, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  jar.set(VISITOR_COOKIE, fresh, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   return fresh;
 }
 
