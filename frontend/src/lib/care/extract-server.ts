@@ -1,4 +1,5 @@
 // POST /api/discharge/extract (API_CONTRACT §2.2). The Gateway call and the limiter are passed in, so every status code can be tested without them.
+import { logSecurity } from "../security-log.ts";
 import { ApiErrorBody, ExtractRequest, ExtractResponse, MAX_IMAGE_BYTES } from "./types.ts";
 
 export const EXTRACT_TIMEOUT_MS = 45_000;
@@ -51,6 +52,7 @@ async function run(req: Request, deps: ExtractDeps): Promise<Response> {
   const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
 
   const content: ExtractContent[] = [];
+  let sheetText: string | null = null; // pasted text only: a photo has nothing to check a quote against
   if (b.kind === "image") {
     const url = typeof b.imageDataUrl === "string" ? b.imageDataUrl : "";
     const dataUrlType = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(url)?.[1]?.toLowerCase();
@@ -75,6 +77,7 @@ async function run(req: Request, deps: ExtractDeps): Promise<Response> {
       return fail(400, "That request isn't valid.");
     }
     content.push({ type: "text", text: "Discharge sheet text:\n" + parsed.data.text });
+    sheetText = parsed.data.text;
   }
 
   const blocked = await deps.gate();
@@ -94,6 +97,7 @@ async function run(req: Request, deps: ExtractDeps): Promise<Response> {
   } catch {
     return fail(502, "Couldn't read the sheet. Try again.");
   }
+  if (sheetText !== null) result = flagUnmatched(result, sheetText);
   if (result.takeMeds.length === 0 && result.stopMeds.length === 0) {
     return fail(422, "No medications found. Try a clearer photo or paste the text.");
   }
@@ -111,6 +115,27 @@ function gatewayFailure(error: unknown, signal: AbortSignal): Response {
   return typeof message === "string" && message
     ? fail(502, message, typeof type === "string" ? type : undefined)
     : fail(502, generic);
+}
+
+/**
+ * Guardrail: every line must come from the sheet. If its quote isn't in the pasted text, or the name isn't in the quote,
+ * the model made it up or reworded it: keep the line but mark it "? check", so the caregiver has to look at it.
+ */
+function flagUnmatched(res: ExtractResponse, sheet: string): ExtractResponse {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const text = norm(sheet);
+  let flagged = 0;
+  const check = (m: ExtractResponse["takeMeds"][number]) => {
+    const quote = norm(m.sourceQuote);
+    if (m.legible && quote && text.includes(quote) && (!m.name || quote.includes(norm(m.name)))) return m;
+    if (!m.legible) return m;
+    flagged++;
+    return { ...m, legible: false };
+  };
+  const out = { ...res, takeMeds: res.takeMeds.map(check), stopMeds: res.stopMeds.map(check) };
+  if (flagged) logSecurity("guardrail_flag", { route: "extract", rule: "unmatched_line", lines: flagged });
+  if (flagged) out.warnings = [...out.warnings, "Some lines couldn't be matched to the sheet. Check them closely."].slice(0, 10);
+  return out;
 }
 
 /** sourceQuote is capped at 200 characters by the contract: cut it, never guess it. */

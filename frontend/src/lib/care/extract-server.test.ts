@@ -118,3 +118,19 @@ test("502: a Gateway that never answers is cut off by the time limit", async () 
   });
   await expectError(res, "gateway");
 });
+
+test("guardrail: a line whose quote isn't on the pasted sheet is flagged '? check', and a matching one is not", async () => {
+  const med = (name: string, quote: string) => ({ name, strengthText: "20 mg", instructionsText: "daily", legible: true, sourceQuote: quote });
+  const out = JSON.stringify({ takeMeds: [med("Furosemide", "Furosemide 20 mg daily"), med("Warfarin", "Warfarin 50 mg daily")], stopMeds: [], warnings: [] });
+  const res = await post({ kind: "text", text: "DISCHARGE MEDICATIONS\nFurosemide  20 mg   daily\nFollow up in 1 week" }, { generate: async () => out });
+  const json = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(json.takeMeds[0].legible, true);
+  assert.equal(json.takeMeds[1].legible, false, "invented line is flagged");
+  assert.ok(json.warnings.some((w: string) => /couldn't be matched/.test(w)));
+});
+
+test("a hostile sheet can't return huge text: over the field limits is a failed read", async () => {
+  const huge = JSON.stringify({ takeMeds: [{ name: "x".repeat(500), strengthText: null, instructionsText: null, legible: true, sourceQuote: "x" }], stopMeds: [], warnings: [] });
+  await expectError(await post(textReq, { generate: async () => huge }), "gateway");
+});

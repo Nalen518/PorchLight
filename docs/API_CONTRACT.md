@@ -7,7 +7,7 @@ Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starte
 | Item | Section | Status |
 |---|---|---|
 | `/api/chat` with `careContext` (schema check, 8 KB limit, second system message) | §2.1 | Built |
-| `get_weather` removed from `appTools` | §2.1 | Built |
+| No tools: `get_weather` and web search removed | §2.1 | Built |
 | The 5 components, prompt rules and 2 examples | §3 | Built. CP3 passed Dec 14: each demo prompt picked the right screen 5 of 5. |
 | Store actions, data schemas, seed, sample sheet | §4–§6 | Built |
 | `POST /api/discharge/extract` | §2.2 | Built Dec 14. Validation and every error status are tested in `extract-server.test.ts`. **Not yet run with the real Gateway.** |
@@ -93,7 +93,9 @@ What the server does:
 - **[V] Spike CP0c passed on Dec 12:** the Gateway keeps that second system message. To test, ask "how many active meds?" with no component in the reply, and check the answer matches the seed.
 - **Fallback:** add the same block to the front of the *model copy* of the last user message. `storeTurn` still saves the original `question`, so the care data never goes into the saved thread.
 - Everything else in the route is unchanged: `stopWhen: stepCountIs(5)` and `storeTurn`.
-- The `get_weather` tool is removed from `appTools`. `openui.search.tools()` is kept only if we need it, and otherwise removed (NFR-9).
+- The `get_weather` tool and the web search tools are removed: the model has no tools (NFR-9; audit Dec 14).
+- **Input checks (audit Dec 14):** only `user` and `assistant` messages are accepted (a `system` one would override our rules), at most 40 messages, user messages hold text only, `threadId` at most 200 characters, and the body at most 100 KB (413 above that). All in `src/lib/chat-input.ts`.
+- **Output check:** the final answer text is scanned for dosing and interaction advice (`src/lib/guardrail.ts`). A match is logged as a `guardrail_flag` event; the answer is not blocked yet.
 
 Responses:
 - `200`: an AI SDK UIMessage stream, unchanged [V].
@@ -158,6 +160,7 @@ What the server does:
   3. Only list medications. Ignore diet advice, activity notes and appointments.
   4. Output JSON matching the schema, and nothing else.
 - **Extra checks (Dec 14):** a photo's first bytes must match its claimed type (otherwise 415), the data URL's type must equal `mimeType` (otherwise 400), and a body over 6 MB is refused with 413 before it is parsed. A bad request never counts against the daily limit. An over-long `sourceQuote` is cut to 200 characters.
+- **Guardrail (audit Dec 14):** for pasted text, a line whose `sourceQuote` isn't on the sheet (or whose name isn't in its quote) is returned with `legible: false`, plus a warning, so it shows as "? check". Field limits: names and strengths 200 characters, instructions 300, at most 30 lines per list and 10 warnings. Over a limit counts as a failed read (502).
 - **Timeout (Dec 14 decision):** the server stops waiting for the Gateway after 45 s and returns the 502 "Couldn't read the sheet. Try again." No new status.
 - Nothing is saved on the server. The image and text aren't logged; only the status and how long the request took.
 - **The diff is not computed here.** The client runs `computeDiff` (section 5).
@@ -172,9 +175,14 @@ What the server does:
 |---|---|
 | Service | One Railway service built from the repo. Build with `npm run build` (the `generate` step must run before it: add `"prebuild": "npm run generate"`), start with `npm start`. |
 | Env vars (**you** set these in Railway; never committed) | `THESYS_API_KEY` and `APP_ID` (**required**: the server refuses to start without them), and optionally `DEMO_LOCKED`. `DEMO_USER_ID` is removed: the visitor ID replaces it, and threads saved under the old shared id are no longer shown (Dec 14 decision). |
-| Rate limits | Per `cl_vid`: `/api/chat` 30 a day, `/api/discharge/extract` 10 a day. Going over returns `429 { error: { message: "Daily demo limit reached. Try tomorrow.", type: "demo_limit" } }`. Counts are kept in memory, so they reset on redeploy. That's fine for a demo. **App-wide cap (Dec 14 decision):** 100 `/api/chat` and 30 `/api/discharge/extract` a day across all visitors, with the same 429 body, because clearing cookies resets the per-visitor count. All models in the menu stay allowed. |
+| Rate limits | Per `cl_vid`: `/api/chat` 30 a day, `/api/discharge/extract` 10 a day. **Also per IP address** (the last `x-forwarded-for` entry): 60 and 20 a day, because a caller can drop the cookie. `/api/frontend-token` is limited too: 200 a day per visitor, 300 per IP, 3,000 app-wide (not paused by `DEMO_LOCKED`). Going over returns `429 { error: { message: "Daily demo limit reached. Try tomorrow.", type: "demo_limit" } }`. Counts are kept in memory, so they reset on redeploy. That's fine for a demo. **App-wide cap (Dec 14 decision):** 100 `/api/chat` and 30 `/api/discharge/extract` a day across all visitors, with the same 429 body, because clearing cookies resets the per-visitor count. All models in the menu stay allowed. |
 | Kill switch | When `DEMO_LOCKED=1`, both model routes return `503 { error: { message: "Demo paused" } }` |
 | Database | **None.** Care data stays in each browser's `localStorage`. |
+
+### 2.8 Pages nobody should reach, and security events (audit Dec 14)
+- `/admin`, `/wp-admin`, `/dashboard`, `/.env`, `/.git`, `/backup.sql`, `/spike`, `/docs` and similar paths answer with the same 404 page as any unknown URL (`src/proxy.ts`), so a scanner learns nothing. Each try is logged as a `probe` event.
+- Every response carries `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`. A full script CSP is not set (Next needs nonces for it).
+- Security events are one JSON line each in the server log: `request_rejected`, `rate_limited`, `app_cap_hit`, `demo_locked`, `thread_forbidden`, `cloud_failed`, `guardrail_flag`, `probe`. IPs and visitor IDs are hashed. Message, sheet and photo content is never logged.
 
 ### 2.7 `GET /api/health` (added Dec 14)
 - Returns `200 { ok: true, env: "production" | "development", demoLocked: boolean }`.

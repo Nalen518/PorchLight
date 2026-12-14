@@ -9,6 +9,7 @@ import {
   type UIMessage,
 } from "ai";
 
+import { adviceFlag, assistantText } from "@/lib/guardrail";
 import { MAX_CHAT_BODY_BYTES, parseChatBody } from "@/lib/chat-input";
 import { openai } from "@/lib/gateway";
 import { storeTurn } from "@/lib/history";
@@ -76,6 +77,8 @@ export async function POST(req: Request) {
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
     onEnd: async ({ responseMessages }) => {
+      const rule = adviceFlag(assistantText(responseMessages));
+      if (rule) logSecurity("guardrail_flag", { route: "chat", rule, visitor: await visitorId() });
       try {
         await storeTurn(threadId, [question, ...responseMessages]);
       } catch (error) {

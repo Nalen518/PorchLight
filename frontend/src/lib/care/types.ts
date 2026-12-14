@@ -50,19 +50,20 @@ export const DoseEntry = z.object({
 export type DoseEntry = z.infer<typeof DoseEntry>;
 
 // ---- /api/discharge/extract (§2.2) ----
+// Limits (audit Dec 14): a hostile sheet or a confused model can't return huge text. Over a limit = a failed read, never a silent cut of a dose.
 export const ExtractedMed = z.object({
-  name: z.string().nullable(),
-  strengthText: z.string().nullable(),
-  instructionsText: z.string().nullable(),
+  name: z.string().max(200).nullable(),
+  strengthText: z.string().max(200).nullable(),
+  instructionsText: z.string().max(300).nullable(),
   legible: z.boolean(),
   sourceQuote: z.string().max(200),
 });
 export type ExtractedMed = z.infer<typeof ExtractedMed>;
 
 export const ExtractResponse = z.object({
-  takeMeds: z.array(ExtractedMed),
-  stopMeds: z.array(ExtractedMed),
-  warnings: z.array(z.string()),
+  takeMeds: z.array(ExtractedMed).max(30),
+  stopMeds: z.array(ExtractedMed).max(30),
+  warnings: z.array(z.string().max(200)).max(10),
 });
 export type ExtractResponse = z.infer<typeof ExtractResponse>;
 
