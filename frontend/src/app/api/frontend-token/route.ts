@@ -1,3 +1,4 @@
+import { CLOUD_TIMEOUT_MS, withTimeout } from "@/lib/timeouts";
 import { openui, visitorId } from "@/lib/openui";
 import { NextResponse } from "next/server";
 
@@ -9,13 +10,11 @@ import { NextResponse } from "next/server";
 export async function POST() {
   const userId = await visitorId();
   try {
-    const { token, expires_at } = await openui.createFrontendToken({ userId });
+    const { token, expires_at } = await openui.createFrontendToken({ userId }, { signal: withTimeout(CLOUD_TIMEOUT_MS) });
     return NextResponse.json({ token, expires_at });
   } catch (error) {
-    // A missing THESYS_API_KEY has no status: let it surface as is.
-    const status = (error as { status?: number }).status;
-    if (status === undefined) throw error;
-    console.error("[frontend-token] mint failed:", status, (error as Error).message);
-    return NextResponse.json({ error: { message: (error as Error).message } }, { status });
+    // The upstream message may name internals: it goes to the server log only.
+    console.error("[frontend-token] mint failed:", (error as { status?: number }).status, (error as Error).message);
+    return NextResponse.json({ error: { message: "Couldn't reach chat history. Try again." } }, { status: 502 });
   }
 }

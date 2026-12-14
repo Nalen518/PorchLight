@@ -13,7 +13,7 @@ Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starte
 | `POST /api/discharge/extract` | §2.2 | **Backend to build.** The client (`src/lib/care/extract.ts`) and the error screens already follow §2.2. |
 | `visitorId()` cookie for `/api/frontend-token` and `ownsThread()` | §2.3 | **Backend to build** |
 | Railway: `prebuild`, rate limits (per visitor and app-wide), `DEMO_LOCKED`, required env check | §2.6 | **Backend to build** |
-| `GET /api/health` | §2.7 | **Backend to build** (added Dec 14) |
+| `GET /api/health` | §2.7 | Built (Dec 14) |
 | `/api/medinfo` | §2.5 | Nice-to-have, not started |
 
 ## 0. Rules this contract follows
@@ -99,7 +99,9 @@ Responses:
 - `200`: an AI SDK UIMessage stream, unchanged [V].
 - `400 { error: { message } }`: the body isn't JSON, bad `messages`, `threadId` or `model`, or **`careContext` fails the schema or is over 8 KB**.
 - `404`: the thread isn't this user's (unchanged).
+- `502 { error: { message: "Couldn't reach chat history. Try again." } }`: the thread check against OpenUI Cloud failed or took over 10 s. Details go to the server log only.
 - `429` daily limit and `503` `DEMO_LOCKED`, same bodies as §2.2 (§2.6). Checked before any Gateway call.
+- **Time limits (Dec 14):** 10 s for each OpenUI Cloud call (thread check, saving the turn, minting a token) and 90 s for the whole model stream. A failed save is logged and never breaks the answer.
 - Gateway errors arrive inside the stream. `AgentInterface` shows them, and we don't rewrite them.
 
 Client: in `src/components/shell/care-app.tsx`, a `fetch` wrapper passed to `fetchLLM` adds `model` and `careContext: buildCareContext(useCareStore.getState(), isoDate())` to every request. **[V]** `fetchLLM` copies `body` once at creation, so `body` would send stale care data; the wrapper reads the store on every request instead.
@@ -160,6 +162,7 @@ What the server does:
 - **The diff is not computed here.** The client runs `computeDiff` (section 5).
 
 ### 2.3 `POST /api/frontend-token`: changed for D9
+- Errors: `502 { error: { message: "Couldn't reach chat history. Try again." } }` when OpenUI Cloud fails or takes over 10 s. The upstream message is logged, never sent to the browser.
 - The fixed `userId` from `src/lib/openui.ts` [V] is replaced by `visitorId()`. It reads the `cl_vid` cookie, or creates one: `crypto.randomUUID()`, `httpOnly`, `Secure`, `SameSite=Lax`, 1 year.
 - `ownsThread()` in `/api/chat` compares against the same `visitorId()`. The ID always comes from the cookie, never from the request body. This follows the starter's own comment [V].
 

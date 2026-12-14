@@ -16,6 +16,7 @@ import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { demoGate } from "@/lib/limits";
 import { ownsThread, visitorId } from "@/lib/openui";
+import { CHAT_STREAM_TIMEOUT_MS, withTimeout } from "@/lib/timeouts";
 import { appTools } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -27,12 +28,21 @@ const apiKey = requiredEnv("THESYS_API_KEY");
 const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });
 
 export async function POST(req: Request) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequest("request body must be JSON");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return badRequest("request body must be a JSON object");
+  }
   const {
     messages,
     threadId,
     model: requestedModel,
     careContext: rawCareContext,
-  } = (await req.json()) as {
+  } = body as {
     messages?: UIMessage[];
     threadId?: string;
     model?: unknown;
@@ -61,7 +71,15 @@ export async function POST(req: Request) {
     return badRequest("model is not available in this agent");
   }
 
-  if (!(await ownsThread(threadId, req.signal))) {
+  let owned: boolean;
+  try {
+    owned = await ownsThread(threadId, req.signal);
+  } catch (error) {
+    // OpenUI Cloud is down or slow: say so plainly. The details stay in the server log.
+    console.error("[chat] thread check failed:", (error as Error).message);
+    return Response.json({ error: { message: "Couldn't reach chat history. Try again." } }, { status: 502 });
+  }
+  if (!owned) {
     return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
   }
 
@@ -88,7 +106,7 @@ export async function POST(req: Request) {
     tools: appTools,
     stopWhen: stepCountIs(5),
     reasoning: "low",
-    abortSignal: req.signal,
+    abortSignal: withTimeout(CHAT_STREAM_TIMEOUT_MS, req.signal),
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
     onEnd: async ({ responseMessages }) => {

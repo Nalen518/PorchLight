@@ -1,5 +1,6 @@
 import type { ModelMessage } from "ai";
 import { openui } from "./openui";
+import { CLOUD_TIMEOUT_MS, withTimeout } from "./timeouts";
 
 // The Chat Completions shapes saved here (the full union lives in the `openai` package).
 type ChatMessage =
@@ -71,5 +72,7 @@ function toChatCompletionMessages(messages: ModelMessage[]): ChatMessage[] {
 
 /** Save one turn (the new user message plus the model's replies) to the OpenUI Cloud thread. */
 export async function storeTurn(conversationId: string, messages: ModelMessage[]) {
-  await openui.chat.conversations.items.create(conversationId, toChatCompletionMessages(messages));
+  await openui.chat.conversations.items.create(conversationId, toChatCompletionMessages(messages), {
+    signal: withTimeout(CLOUD_TIMEOUT_MS),
+  });
 }
