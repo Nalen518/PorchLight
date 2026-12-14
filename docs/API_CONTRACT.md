@@ -1,7 +1,19 @@
 # CareLoop: API Contract
 
-Version 1.0, Dec 12. This document is the source of truth for routes, schemas, components and actions. Requirement IDs (FR-x, NFR-x) refer to [SRD.md](SRD.md).
+Version 1.1, Dec 14. This document is the source of truth for routes, schemas, components and actions. It was checked against the built frontend on Dec 14. The schemas it describes live as zod in `frontend/src/lib/care/types.ts`, and the extract route's exact responses as mocks in `frontend/src/lib/care/fixtures.ts`; if this document and they ever disagree, that's a bug to fix in one of them. Requirement IDs (FR-x, NFR-x) refer to [SRD.md](SRD.md).
 Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starter code, or the docs. **[A]** to be confirmed in the Dec 12 spike.
+
+## Status on Dec 14
+| Item | Section | Status |
+|---|---|---|
+| `/api/chat` with `careContext` (schema check, 8 KB limit, second system message) | §2.1 | Built |
+| `get_weather` removed from `appTools` | §2.1 | Built |
+| The 5 components, prompt rules and 2 examples | §3 | Built. CP3 passed Dec 14: each demo prompt picked the right screen 5 of 5. |
+| Store actions, data schemas, seed, sample sheet | §4–§6 | Built |
+| `POST /api/discharge/extract` | §2.2 | **Backend to build.** The client (`src/lib/care/extract.ts`) and the error screens already follow §2.2. |
+| `visitorId()` cookie for `/api/frontend-token` and `ownsThread()` | §2.3 | **Backend to build** |
+| Railway: `prebuild`, rate limits, `DEMO_LOCKED` | §2.6 | **Backend to build** |
+| `/api/medinfo` | §2.5 | Nice-to-have, not started |
 
 ## 0. Rules this contract follows
 
@@ -38,11 +50,9 @@ Server (Next.js route handlers, nodejs runtime): no database, no saved care data
 
 Rule D8: **the model picks the screen, and the store owns the data.**
 
-**Shell (D10, FR-44):** the home view mounts the `TodaySchedule` and `RefillAlert` React components directly, with no OpenUI call. Answers render full width. How this is built gets decided in the Dec 13 spike:
-- **(a)** keep `AgentInterface`, with a custom `components.AssistantMessage` and `UserMessage`, and the home view as its Welcome; or
-- **(b)** `@openuidev/react-headless` chat state plus our own `<Renderer library onAction />`.
+**Shell (D10, FR-44):** the home view reads the store directly, with no OpenUI call. Answers render full width. **Built as option (b)** (Dec 13): `@openuidev/react-headless` chat state (`ChatProvider`, `useThread`, `useThreadList`, `useOpenuiCloudStorage`) plus our own `<Renderer library onAction />` in `src/components/shell/care-app.tsx`. `AgentInterface` is not used.
 
-**[V, docs]** If we pass a custom `AssistantMessage`, `AgentInterface` stops calling `onAction`, so the `Renderer` we render ourselves must handle it. Since we define no custom actions (§4), this costs nothing.
+**History:** an answer opened from History renders inside a `FromHistory` context set to `true`. Components that change data must never offer a live action from an old answer (see `CareSettings`, §3.4).
 
 ## 2. HTTP routes
 
@@ -90,8 +100,7 @@ Responses:
 - `404`: the thread isn't this user's (unchanged).
 - Gateway errors arrive inside the stream. `AgentInterface` shows them, and we don't rewrite them.
 
-Client: in `src/components/shell/care-app.tsx`, a `fetch` wrapper passed to `fetchLLM` adds `model` and `careContext: buildCareContext(useCareStore.getState(), isoDate())` to every request. (`fetchLLM` copies `body` once at creation, so `body` would send stale care data.)
-**[A]** We need to confirm in the spike whether `body` is read fresh on every request or captured once. If it's captured once, we build `fetchLLM` with `useMemo` that depends on the store's version.
+Client: in `src/components/shell/care-app.tsx`, a `fetch` wrapper passed to `fetchLLM` adds `model` and `careContext: buildCareContext(useCareStore.getState(), isoDate())` to every request. **[V]** `fetchLLM` copies `body` once at creation, so `body` would send stale care data; the wrapper reads the store on every request instead.
 
 ### 2.2 `POST /api/discharge/extract` (NEW)
 
@@ -131,6 +140,11 @@ Errors, all shaped `{ error: { message: string, type?: string } }`:
 | 503 | `DEMO_LOCKED=1` (§2.6). Message: "Demo paused". |
 
 What the server does:
+- **What the client sends (built):**
+  - Text: the pasted text, or the sample sheet from "Load sample discharge".
+  - Photo: always `kind: "image"`, `mimeType: "image/jpeg"`. The browser first shrinks the photo to at most 1600 px on the longest side and re-encodes it as JPEG (`src/lib/care/photo.ts`), and refuses anything still over 4 MB. So 413 and 415 are a second line of defence.
+  - The client shows every error's `message` as given, with Retry (send the same request again) and Back. It also offers Cancel while waiting, which aborts the request.
+- **Test mocks:** `EXTRACT_SCENARIOS` in `src/lib/care/fixtures.ts` holds one response per row of the table above, with the exact messages. The browser tests use them, and in development `?mock=<name>` answers from them. The real route should return the same shapes.
 - It calls the Gateway **once** per request, with the model `google/gemini-4-hydrogen-free` (the default).
 - **[V, spike Dec 12]** The image is sent as a user content part `{ type: "file", data, mediaType }`. 3 of 3 runs read it correctly.
 - **[V, spike Dec 12]** `generateObject` fails through the Gateway ("could not parse the response"). So we use `generateText`, remove any ```` ```json ```` fences, then run `JSON.parse` and `ExtractResponse.parse()`. A parse failure returns 502 with "Couldn't read the sheet. Try again."
@@ -185,7 +199,7 @@ props: z.object({
 })
 ```
 - **description:** "Today's medication checklist for the patient, grouped by time of day. Use when the caregiver asks what is due today, what was taken, or about doses. Reads data itself; never pass medication names."
-- **Layout:** a header showing "Today · 3 of 7 taken" and a progress bar. Each slot section lists rows of [status chip] name · strength · instructions.
+- **Layout:** a header showing "Today · Dad" and "0 of 6 taken", with a progress bar. Each slot section lists rows of [status chip] name · strength · instructions.
 - **Empty state:** "No active medications. Review a discharge sheet to start."
 
 ### 3.2 `RefillAlert` (FR-12, FR-13)
@@ -193,8 +207,11 @@ props: z.object({
 props: z.object({ withinDays: z.number().int().min(1).max(30).optional() })
 ```
 - **description:** "Medications running low within N days, with order/pick-up buttons. Use for refills, pharmacy, running out."
-- **Layout:** one card per medication. Each card shows the days left as a big number, a status (Due / Ordered), and the buttons [Mark ordered] [Picked up].
-- **Empty state:** "Nothing runs out in the next N days."
+- **Layout:** a headline ("One refill due Tuesday.", "4 more are fine for now."), then one card per medication due within N days (default: `settings.refillLeadDays`), and a short row for each of the rest.
+  - **Due card:** the days left as a big number, "runs out <date>", the supply ("30-day supply"; there is no pharmacy field), and [Mark ordered] [Picked up].
+  - **Ordered card:** "ordered <day>" and [Picked up]. An ordered refill is never counted as "fine": the sub line says "1 ordered, waiting for pick-up."
+  - **After Picked up:** "✓ Picked up · 30 days left" with [Undo], which puts the old refill values back (`undoRefill`).
+- **Empty state:** "No refills due." / "Nothing runs out in the next N days." No loading or error screen: it reads only the store.
 
 ### 3.3 `DischargeReview` (FR-1 to FR-8): the headline
 ```ts
@@ -205,12 +222,12 @@ props: z.object({ dischargeId: z.string().optional() })
 2. If no id is given, show the **latest discharge** in the store, if one exists. If its status is `draft`, show `review`. If `applied`, show `applied`, with a [Review another sheet] button that opens `intake`.
 3. If no discharge exists, show `intake`.
 4. If the id is given but not found, show `intake`, with the note "That review isn't on this device."
-- **description:** "Hospital discharge sheet review. Without dischargeId shows intake (paste text, upload photo, load sample); with dischargeId shows the line-by-line diff to confirm. Use whenever the caregiver mentions discharge, leaving hospital, or new prescription papers."
+- **description:** "Hospital discharge sheet review. Without dischargeId shows intake (paste text, load sample); with dischargeId shows the line-by-line diff to confirm. Use whenever the caregiver mentions discharge, leaving hospital, or new prescription papers." (Photo upload is on the intake screen but not named in the description; CP3 passed with this wording.)
 - **Its states:**
   - `intake`: a text box, [Load sample discharge], [Upload photo], [Review].
-  - `extracting`: a loading skeleton with "Reading the sheet…".
-  - `review`: the source (photo or text) next to the diff lines, grouped as NEW, STOPPED, CHANGED, NOT_MENTIONED and SAME (SAME is collapsed).
-  - `applied`: a summary, plus a [See today's schedule] button that sends the message "What does Dad need today?" through `useTriggerAction` **[A]**.
+  - `extracting`: a loading skeleton with "Reading the sheet…" and [Cancel].
+  - `review`: the source next to the diff lines, grouped as NEW, CHANGED, STOPPED, NEEDS A CHECK and SAME (SAME is collapsed). The source is the text, or the photo while this page is open; after a reload the lines stay and a note says the photo wasn't kept.
+  - `applied`: a summary, plus a [See today's schedule] button that sends the message "What does Dad need today?" through `useTriggerAction` **[V]**.
   - `error`: the message and [Retry].
 - **Line controls:** Confirm, Edit (inline fields), and Reject. "? check" lines can only be edited. NOT_MENTIONED lines offer Keep or Stop.
 - **[Apply changes]** is disabled until every line is decided.
@@ -218,28 +235,35 @@ props: z.object({ dischargeId: z.string().optional() })
 ### 3.4 `CareSettings` (FR-20, FR-21)
 ```ts
 props: z.object({
-  proposedRefillLeadDays: z.number().int().min(1).max(14).optional(),
-  proposedMorning: HHMM.optional(), proposedNoon: HHMM.optional(),
-  proposedEvening: HHMM.optional(), proposedBedtime: HHMM.optional(),
-  reason: z.string().max(140).optional(), // the caregiver's words, e.g. "Dad wakes at 9 now"
+  proposedRefillLeadDays: z.number().int().nullish(),
+  proposedMorning: z.string().nullish(), proposedNoon: z.string().nullish(),
+  proposedEvening: z.string().nullish(), proposedBedtime: z.string().nullish(),
+  reason: z.string().max(140).nullish(), // the caregiver's words, e.g. "Dad wakes at 9 now"
 })
-// HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 ```
-- The props are kept flat, as the docs recommend [V].
+- The props are kept flat, as the docs recommend [V]. Arguments are positional, so a skipped one arrives as `null`; hence `nullish()`.
+- **Changed Dec 13:** the props are loose on purpose. A strict `HHMM` or `1–14` schema would make the renderer drop the whole card, so an invalid value ("25:00", "9:00", 20 days) reaches the component, which shows "Couldn't prepare that change." with nothing to apply. `applySettings` still validates against the `Settings` schema.
 - **description:** "Proposes a settings change for the caregiver to approve. Pass only the values to change. Use when the caregiver asks to move dose times or change refill warning days."
 - **Layout:** rows of setting · current → proposed, then [Apply] [Cancel].
 - If no props are passed, it shows the current settings with nothing to apply.
-- **When it renders again after a reload:** if every proposed value already equals the current setting, the card shows "Applied ✓" and hides Apply. If the settings have since moved on to other values, it shows "Out of date" and hides Apply. An old card never offers a live Apply for stale values.
+- Only values that differ from the current settings count as changes. A proposed value that is already set is shown as "is already", not as "08:00 → 08:00".
+- **States:** "Preparing the change…" while streaming; the proposal (current crossed out → proposed, and how many doses move) with [Apply] [Cancel]; "Morning is now 09:00." after Apply, with [See today's schedule]; "Change cancelled."; and the invalid state above.
+- **Opened from History** (`FromHistory`): never offers Apply. If every proposed value already equals the current setting, the card shows "Applied". Otherwise it shows "Out of date" with [Ask again], which sends a fresh question such as "Please move morning to 09:00.".
 
 ### 3.5 `VisitBrief` (FR-30, FR-31)
 ```ts
 props: z.object({
-  visitTitle: z.string().max(80),                        // e.g. "Dr. Lee follow-up, Fri"
-  questions: z.array(z.string().max(200)).max(8).optional(), // only questions the caregiver raised
+  visitTitle: z.string().max(80).nullish(),                 // e.g. "Dr. Lee follow-up, Fri"
+  questions: z.array(z.string().max(200)).max(8).nullish(), // only questions the caregiver raised, in their words
 })
 ```
-- **description:** "One-page brief for a doctor's follow-up visit: medication changes since discharge, missed doses in the last 7 days, and the caregiver's questions. Use for appointment prep or summaries."
-- **Layout:** printable sections, then [Copy] [Print].
+- **description:** "One-page brief for a doctor's follow-up visit: medication changes since discharge, missed doses in the last 7 days, and the caregiver's questions. Use for appointment prep or summaries. Pass only questions the caregiver raised."
+- **Layout:** "Ready for Dr. Lee." with a count line, [Print] [Copy text], then one sheet:
+  1. Changes since the last applied discharge, one line per non-SAME line with its label. Kept lines read "kept as before"; rejected ones ", not applied". A CHANGED line shows the new value only (the change log doesn't keep the old strength).
+  2. Missed doses in the 7 days before today, as a table, then "16 of 18 doses taken (89%)." Each past day counts only the medicines it had.
+  3. Questions, as ☐ items, or "None yet. Ask CareLoop to add a question."
+- **Copy** puts the same sections on the clipboard as plain text. **Print** shows only the sheet, black ink, one A4 page.
+- **States:** "Putting the brief together…" while streaming; "Nothing to brief yet." with [Check a discharge sheet] before any discharge is applied.
 
 ### 3.6 Prompt options (cloud mode: only these 3 fields are sent [V])
 ```ts
@@ -250,19 +274,21 @@ promptOptions = {
     ...existingRules,
     "Never give dosing, interaction, or clinical advice; say to ask the pharmacist or doctor.",
     "Never write medication names or doses into component props; custom components read them from the app.",
-    "Pick exactly one CareLoop component per answer when one fits (see component descriptions), optionally with one short sentence.",
+    // One rule per component: when the caregiver asks about X, answer with <Component>, optionally with one short sentence.
+    // Medication names may appear in props only as VisitBrief questions, in the caregiver's own words.
   ],
-  examples: [ /* 1 short, valid OpenUI Lang example each for DischargeReview and CareSettings; tested before commit */ ],
+  examples: [ /* CareSettings skipping an argument with null; VisitBrief with one question the caregiver raised. Both parse with no errors. */ ],
 }
 ```
-`componentGroups` gets a "CareLoop" group listing the 5 components [V, option exists].
+The exact text is in `src/lib/library.ts`. No `componentGroups`: CP3 passed without them.
 
 ## 4. Actions contract
 
 | Trigger | How it's sent | Effect |
 |---|---|---|
 | Dose tap, Confirm / Edit / Reject line, Apply changes, Mark ordered, Picked up, Apply settings, Copy, Print, Reset demo data | **A call straight into the store from inside the component.** The model doesn't write these; they're our own React handlers. | `careStore` updates and saves to `localStorage` at once. |
-| [See today's schedule], [Prep visit brief] buttons | `useTriggerAction()` from `@openuidev/react-lang` **[A]**: its signature starts with `(userMessage, formName?, action?)` [V]. Fallback: `@ToAssistant("…")`, which the model places in a built-in Button. | A new user message is sent, and the next screen appears. |
+| [See today's schedule], [Check a discharge sheet], [Ask again] buttons | `useTriggerAction()` from `@openuidev/react-lang` [V]: its signature starts with `(userMessage, formName?, action?)`. | A new user message is sent, and the next screen appears. |
+| Reset demo data (☰ menu) | Asks first with `window.confirm`, then calls `resetDemo()` and returns Home | The seed replaces every change on this device. |
 | Any custom `@Action` the model writes | `AgentInterface onAction` [V] | Logged with `console.warn`, and nothing happens. We define no custom actions in the MVP. |
 
 Store actions (`src/lib/care/store.ts`). All are synchronous, and all validate their input:
@@ -273,8 +299,9 @@ decideLine(dischargeId, lineId, decision: "pending"|"confirmed"|"rejected"|"keep
                                    // "pending" = Undo. An edit re-runs the checks and clears only what it fixes; a confirmed
                                    // NEW/CHANGED/SAME line needs at least one slot; names max 80 chars. Throws otherwise.
 applyDischarge(dischargeId)        // throws if any line is still pending
-markRefill(medId, "ordered"|"pickedUp")  // ordered sets orderedOn; pickedUp clears it. No undo (Dec 13 decision).
-applySettings(patch: Partial<Settings>) // checked against the Settings schema
+markRefill(medId, "ordered"|"pickedUp")  // ordered sets orderedOn; pickedUp sets lastFilledOn to today and clears it
+undoRefill(prev: { id, lastFilledOn, refillStatus, orderedOn })  // Undo after Picked up (added Dec 13, in Figma)
+applySettings(patch: { refillLeadDays?, slots?: Partial<slots> }) // checked against the Settings schema
 resetDemo()
 ```
 
@@ -351,7 +378,8 @@ Updated Dec 13: **the Figma v3 screens are the source of truth** for both.
   - **NOT_MENTIONED** aspirin
   - **SAME** metformin and atorvastatin
 - `fixtures.ts` holds the expected extraction of that sheet, an illegible variant (atorvastatin dose blurred), and one mock per error status in §2.2.
-- **Open:** `public/sample-discharge.jpg` still shows the old sheet. It needs a new photo of the Figma sheet before the photo path (Phase 3).
+- The sheet has 9 numbered lines, of which 7 are medicines, so the review says "7 lines to check." (Ibuprofen stays off Dad's list: decided Dec 14.)
+- **Open:** `public/sample-discharge.jpg` still shows the old sheet. A photo of the new sheet is needed to rehearse the photo path with the real model.
 - **No real patient data anywhere.**
 
 ## 7. Traceability (how each judging criterion is covered)
