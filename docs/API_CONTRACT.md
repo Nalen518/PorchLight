@@ -293,6 +293,7 @@ promptOptions = {
     ...existingRules,
     "Never give dosing, interaction, or clinical advice; say to ask the pharmacist or doctor.",
     "Never write medication names or doses into component props; custom components read them from the app.",
+    // Stay on topic (red team, Dec 14): anything that is not CareLoop logistics gets one short refusal line.
     // One rule per component: when the caregiver asks about X, answer with <Component>, optionally with one short sentence.
     // Medication names may appear in props only as VisitBrief questions, in the caregiver's own words.
   ],
