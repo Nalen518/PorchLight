@@ -14,7 +14,8 @@ import { CARE_CONTEXT_MAX_BYTES, CareContext } from "@/lib/care/types";
 import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
-import { ownsThread } from "@/lib/openui";
+import { demoGate } from "@/lib/limits";
+import { ownsThread, visitorId } from "@/lib/openui";
 import { appTools } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -69,6 +70,10 @@ export async function POST(req: Request) {
   if (question?.role !== "user") {
     return badRequest("messages must end with a user message");
   }
+
+  // §2.6: kill switch and daily limits, checked last so only calls that reach the Gateway are counted.
+  const blocked = demoGate("chat", await visitorId());
+  if (blocked) return blocked;
 
   const result = streamText({
     model: openai.chat(model),
