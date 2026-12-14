@@ -42,7 +42,7 @@ test("400: more than 40 messages", () => {
 
 test("413: a body over 100 KB, whether read or only declared", () => {
   assert.equal(status(parseChatBody(body({ messages: [msg("user", "x".repeat(MAX_CHAT_BODY_BYTES))] }))), 413);
-  assert.equal(status(parseChatBody("", MAX_CHAT_BODY_BYTES + 1)), 413);
+  assert.equal(status(parseChatBody(null)), 413, "the reader gave up at the limit");
 });
 
 test("400: bad careContext, missing or empty threadId", () => {
@@ -50,4 +50,10 @@ test("400: bad careContext, missing or empty threadId", () => {
   assert.equal(status(parseChatBody(JSON.stringify({ messages: [msg("user")] }))), 400);
   assert.equal(status(parseChatBody(body({ threadId: "  " }))), 400);
   assert.equal(status(parseChatBody(body({ threadId: "t".repeat(201) }))), 400);
+});
+
+test("400: a part with no type, a null part, or a text part with no text would crash the conversion", () => {
+  const withParts = (parts: unknown[]) => body({ messages: [{ id: "a", role: "assistant", parts }, msg("user")] });
+  for (const parts of [[{}], [null], [{ type: 5 }], [{ type: "text" }]]) assert.equal(status(parseChatBody(withParts(parts))), 400, JSON.stringify(parts));
+  assert.equal(status(parseChatBody(body({ messages: [{ id: "u", role: "user", parts: [{ type: "text" }] }] }))), 400);
 });

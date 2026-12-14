@@ -9,8 +9,9 @@ const bad = (message: string, status = 400) => Response.json({ error: { message 
 export type ChatInput = { messages: unknown[]; threadId: string; model: unknown; care: CareContext | null };
 
 /** Returns the checked fields, or the 400 / 413 response to send. Only user and assistant messages pass: a `system` message would override our rules. */
-export function parseChatBody(raw: string, declaredLength = 0): ChatInput | Response {
-  if (Math.max(raw.length, declaredLength) > MAX_CHAT_BODY_BYTES) return bad("That request is too large.", 413);
+/** `raw` is null when the body went over the size limit while it was being read. */
+export function parseChatBody(raw: string | null): ChatInput | Response {
+  if (raw === null || raw.length > MAX_CHAT_BODY_BYTES) return bad("That request is too large.", 413);
 
   let body: unknown;
   try {
@@ -26,8 +27,12 @@ export function parseChatBody(raw: string, declaredLength = 0): ChatInput | Resp
   for (const m of messages as { role?: unknown; parts?: unknown }[]) {
     if (typeof m !== "object" || m === null || !Array.isArray(m.parts)) return bad("messages must be a non-empty UIMessage[]");
     if (m.role !== "user" && m.role !== "assistant") return bad("messages contain an unsupported role");
+    // A part without a type, or a text part without text, would crash the conversion to model messages.
+    for (const p of m.parts as ({ type?: unknown; text?: unknown } | null)[]) {
+      if (typeof p?.type !== "string" || (p.type === "text" && typeof p.text !== "string")) return bad("messages must be a non-empty UIMessage[]");
+    }
     // Users only type text: a file part would send images to a paid model.
-    if (m.role === "user" && m.parts.some((p: { type?: unknown }) => p?.type !== "text")) return bad("user messages can only contain text");
+    if (m.role === "user" && m.parts.some((p: { type?: unknown }) => p.type !== "text")) return bad("user messages can only contain text");
   }
   if ((messages.at(-1) as { role: string }).role !== "user") return bad("messages must end with a user message");
 

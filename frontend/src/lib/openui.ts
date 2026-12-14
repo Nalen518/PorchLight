@@ -23,8 +23,7 @@ export async function visitorId(): Promise<string> {
 export const openui = new OpenUIClient({ appId: process.env.APP_ID || undefined });
 
 /** Whether the thread is this visitor's. The thread id comes from the browser, so check before using it. */
-export async function ownsThread(threadId: string, signal?: AbortSignal): Promise<boolean> {
-  const userId = await visitorId();
+export async function ownsThread(threadId: string, userId: string, signal?: AbortSignal): Promise<boolean> {
   try {
     return (await openui.conversations.get(threadId, { signal: withTimeout(CLOUD_TIMEOUT_MS, signal) })).userId === userId;
   } catch (error) {

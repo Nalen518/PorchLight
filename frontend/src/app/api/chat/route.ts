@@ -15,6 +15,7 @@ import { openai } from "@/lib/gateway";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { demoGate } from "@/lib/limits";
+import { readCapped } from "@/lib/read-capped";
 import { clientIp, logSecurity } from "@/lib/security-log";
 import { ownsThread, visitorId } from "@/lib/openui";
 import { CHAT_STREAM_TIMEOUT_MS, withTimeout } from "@/lib/timeouts";
@@ -25,8 +26,7 @@ const { promptOptions, ...library } = librarySpec;
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const declared = Number(req.headers.get("content-length")) || 0;
-  const input = parseChatBody(declared > MAX_CHAT_BODY_BYTES ? "" : await req.text(), declared);
+  const input = parseChatBody(await readCapped(req, MAX_CHAT_BODY_BYTES));
   if (input instanceof Response) {
     logSecurity("request_rejected", { route: "chat", status: input.status, ip: clientIp(req) });
     return input;
@@ -39,9 +39,24 @@ export async function POST(req: Request) {
     return badRequest("model is not available in this agent");
   }
 
+  let modelMessages: Awaited<ReturnType<typeof convertToModelMessages>>;
+  try {
+    modelMessages = await convertToModelMessages(messages);
+  } catch {
+    return badRequest("messages must be a non-empty UIMessage[]");
+  }
+  const question = modelMessages.at(-1);
+  if (question?.role !== "user") return badRequest("messages must end with a user message");
+
+  // §2.6: kill switch and daily limits. Checked before the thread lookup, so a flood of requests can't use up OpenUI Cloud calls for free.
+  const visitor = await visitorId();
+  const ip = clientIp(req);
+  const blocked = demoGate("chat", { visitor, ip });
+  if (blocked) return blocked;
+
   let owned: boolean;
   try {
-    owned = await ownsThread(threadId, req.signal);
+    owned = await ownsThread(threadId, visitor, req.signal);
   } catch (error) {
     // OpenUI Cloud is down or slow: say so plainly. The details stay in the server log.
     logSecurity("cloud_failed", { route: "chat" });
@@ -49,17 +64,9 @@ export async function POST(req: Request) {
     return Response.json({ error: { message: "Couldn't reach chat history. Try again." } }, { status: 502 });
   }
   if (!owned) {
-    logSecurity("thread_forbidden", { route: "chat", visitor: await visitorId(), ip: clientIp(req) });
+    logSecurity("thread_forbidden", { route: "chat", visitor, ip });
     return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
   }
-
-  const modelMessages = await convertToModelMessages(messages);
-  const question = modelMessages.at(-1);
-  if (question?.role !== "user") return badRequest("messages must end with a user message");
-
-  // §2.6: kill switch and daily limits, checked last so only calls that reach the Gateway are counted.
-  const blocked = demoGate("chat", { visitor: await visitorId(), ip: clientIp(req) });
-  if (blocked) return blocked;
 
   const result = streamText({
     model: openai.chat(model),
@@ -74,11 +81,12 @@ export async function POST(req: Request) {
     stopWhen: stepCountIs(5),
     reasoning: "low",
     abortSignal: withTimeout(CHAT_STREAM_TIMEOUT_MS, req.signal),
+    onError: () => logSecurity("gateway_failed", { route: "chat" }),
     // Save the completed turn so OpenUI Cloud storage can reload the thread.
     // Only the new user message and this turn's replies; never the replayed history.
     onEnd: async ({ responseMessages }) => {
       const rule = adviceFlag(assistantText(responseMessages));
-      if (rule) logSecurity("guardrail_flag", { route: "chat", rule, visitor: await visitorId() });
+      if (rule) logSecurity("guardrail_flag", { route: "chat", rule, visitor });
       try {
         await storeTurn(threadId, [question, ...responseMessages]);
       } catch (error) {

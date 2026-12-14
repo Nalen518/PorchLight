@@ -134,3 +134,15 @@ test("a hostile sheet can't return huge text: over the field limits is a failed 
   const huge = JSON.stringify({ takeMeds: [{ name: "x".repeat(500), strengthText: null, instructionsText: null, legible: true, sourceQuote: "x" }], stopMeds: [], warnings: [] });
   await expectError(await post(textReq, { generate: async () => huge }), "gateway");
 });
+
+test("413: an oversized body is cut off even when it is streamed with no content-length", async () => {
+  const body = new ReadableStream({
+    start(c) {
+      for (let i = 0; i < 7; i++) c.enqueue(new TextEncoder().encode("x".repeat(1024 * 1024)));
+      c.close();
+    },
+  });
+  const req = new Request("http://x/api/discharge/extract", { method: "POST", body, duplex: "half" } as RequestInit);
+  const res = await handleExtract(req, { gate: () => null, generate: async () => SAMPLE_EXTRACT_JSON });
+  await expectError(res, "tooLarge");
+});

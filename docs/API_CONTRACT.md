@@ -94,7 +94,7 @@ What the server does:
 - **Fallback:** add the same block to the front of the *model copy* of the last user message. `storeTurn` still saves the original `question`, so the care data never goes into the saved thread.
 - Everything else in the route is unchanged: `stopWhen: stepCountIs(5)` and `storeTurn`.
 - The `get_weather` tool and the web search tools are removed: the model has no tools (NFR-9; audit Dec 14).
-- **Input checks (audit Dec 14):** only `user` and `assistant` messages are accepted (a `system` one would override our rules), at most 40 messages, user messages hold text only, `threadId` at most 200 characters, and the body at most 100 KB (413 above that). All in `src/lib/chat-input.ts`.
+- **Input checks (audit Dec 14):** only `user` and `assistant` messages are accepted (a `system` one would override our rules), at most 40 messages, every part has a type and text parts have text (otherwise 400), user messages hold text only, `threadId` at most 200 characters, and the body at most 100 KB (413 above that). All in `src/lib/chat-input.ts`.
 - **Output check:** the final answer text is scanned for dosing and interaction advice (`src/lib/guardrail.ts`). A match is logged as a `guardrail_flag` event; the answer is not blocked yet.
 
 Responses:
@@ -102,7 +102,7 @@ Responses:
 - `400 { error: { message } }`: the body isn't JSON, bad `messages`, `threadId` or `model`, or **`careContext` fails the schema or is over 8 KB**.
 - `404`: the thread isn't this user's (unchanged).
 - `502 { error: { message: "Couldn't reach chat history. Try again." } }`: the thread check against OpenUI Cloud failed or took over 10 s. Details go to the server log only.
-- `429` daily limit and `503` `DEMO_LOCKED`, same bodies as §2.2 (§2.6). Checked before any Gateway call.
+- `429` daily limit and `503` `DEMO_LOCKED`, same bodies as §2.2 (§2.6). Checked after the body is validated but **before the thread lookup**, so a flood of requests can't use up OpenUI Cloud calls for free. A request whose thread turns out not to be the visitor's still counts.
 - **Time limits (Dec 14):** 10 s for each OpenUI Cloud call (thread check, saving the turn, minting a token) and 90 s for the whole model stream. A failed save is logged and never breaks the answer.
 - Gateway errors arrive inside the stream. `AgentInterface` shows them, and we don't rewrite them.
 
@@ -159,7 +159,7 @@ What the server does:
   2. If anything is unclear, set that field to `null` and `legible` to `false`.
   3. Only list medications. Ignore diet advice, activity notes and appointments.
   4. Output JSON matching the schema, and nothing else.
-- **Extra checks (Dec 14):** a photo's first bytes must match its claimed type (otherwise 415), the data URL's type must equal `mimeType` (otherwise 400), and a body over 6 MB is refused with 413 before it is parsed. A bad request never counts against the daily limit. An over-long `sourceQuote` is cut to 200 characters.
+- **Extra checks (Dec 14):** a photo's first bytes must match its claimed type (otherwise 415), the data URL's type must equal `mimeType` (otherwise 400), and a body over 6 MB is refused with 413 while it is being read, even when the sender declares no length (chat: 100 KB). The Gateway is called once per request, with no retries. A bad request never counts against the daily limit. An over-long `sourceQuote` is cut to 200 characters.
 - **Guardrail (audit Dec 14):** for pasted text, a line whose `sourceQuote` isn't on the sheet (or whose name isn't in its quote) is returned with `legible: false`, plus a warning, so it shows as "? check". Field limits: names and strengths 200 characters, instructions 300, at most 30 lines per list and 10 warnings. Over a limit counts as a failed read (502).
 - **Timeout (Dec 14 decision):** the server stops waiting for the Gateway after 45 s and returns the 502 "Couldn't read the sheet. Try again." No new status.
 - Nothing is saved on the server. The image and text aren't logged; only the status and how long the request took.
@@ -182,7 +182,7 @@ What the server does:
 ### 2.8 Pages nobody should reach, and security events (audit Dec 14)
 - `/admin`, `/wp-admin`, `/dashboard`, `/.env`, `/.git`, `/backup.sql`, `/spike`, `/docs` and similar paths answer with the same 404 page as any unknown URL (`src/proxy.ts`), so a scanner learns nothing. Each try is logged as a `probe` event.
 - Every response carries `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`. A full script CSP is not set (Next needs nonces for it).
-- Security events are one JSON line each in the server log: `request_rejected`, `rate_limited`, `app_cap_hit`, `demo_locked`, `thread_forbidden`, `cloud_failed`, `guardrail_flag`, `probe`. IPs and visitor IDs are hashed. Message, sheet and photo content is never logged.
+- Security events are one JSON line each in the server log: `request_rejected`, `rate_limited`, `app_cap_hit`, `demo_locked`, `thread_forbidden`, `cloud_failed`, `guardrail_flag`, `probe`. IPs and visitor IDs are hashed with a salt that changes on every restart. `gateway_failed` is logged for a failed model call (chat stream or extract 502), and `request_rejected` for rejected extract and chat requests. Message, sheet and photo content is never logged.
 
 ### 2.7 `GET /api/health` (added Dec 14)
 - Returns `200 { ok: true, env: "production" | "development", demoLocked: boolean }`.

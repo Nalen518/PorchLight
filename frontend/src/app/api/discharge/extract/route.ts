@@ -17,6 +17,7 @@ export async function POST(req: Request) {
         system,
         messages: [{ role: "user", content }],
         abortSignal: signal,
+        maxRetries: 0, // one Gateway call per request (contract §2.2, NFR-9)
       });
       return text;
     },

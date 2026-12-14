@@ -1,11 +1,13 @@
 // Threat detection (audit): one JSON line per security event, for Railway log monitors. Never put message, sheet or photo content in here.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 export type SecurityEvent =
   | "request_rejected" | "rate_limited" | "app_cap_hit" | "demo_locked"
   | "thread_forbidden" | "cloud_failed" | "gateway_failed" | "guardrail_flag" | "probe";
 
-const short = (v: string) => createHash("sha256").update(v).digest("hex").slice(0, 8);
+// shortcut: the salt is new on every restart, so ids can't be followed across restarts. It stops anyone reversing an IPv4 address from its hash.
+const SALT = randomUUID();
+const short = (v: string) => createHash("sha256").update(SALT + v).digest("hex").slice(0, 8);
 
 export function logSecurity(event: SecurityEvent, fields: Record<string, string | number | undefined> = {}) {
   const { ip, visitor, ...rest } = fields;

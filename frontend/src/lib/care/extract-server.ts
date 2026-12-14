@@ -1,5 +1,6 @@
 // POST /api/discharge/extract (API_CONTRACT §2.2). The Gateway call and the limiter are passed in, so every status code can be tested without them.
-import { logSecurity } from "../security-log.ts";
+import { readCapped } from "../read-capped.ts";
+import { clientIp, logSecurity } from "../security-log.ts";
 import { ApiErrorBody, ExtractRequest, ExtractResponse, MAX_IMAGE_BYTES } from "./types.ts";
 
 export const EXTRACT_TIMEOUT_MS = 45_000;
@@ -35,13 +36,14 @@ export async function handleExtract(req: Request, deps: ExtractDeps): Promise<Re
   const started = Date.now();
   const res = await run(req, deps);
   console.info(`[extract] ${res.status} ${Date.now() - started}ms`); // status and time only: never the sheet
+  if (res.status === 502) logSecurity("gateway_failed", { route: "extract" });
+  else if (res.status >= 400 && ![422, 429, 503].includes(res.status)) logSecurity("request_rejected", { route: "extract", status: res.status, ip: clientIp(req) });
   return res;
 }
 
 async function run(req: Request, deps: ExtractDeps): Promise<Response> {
-  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) return fail(413, "That photo is over 4 MB.");
-  const raw = await req.text();
-  if (raw.length > MAX_BODY_BYTES) return fail(413, "That photo is over 4 MB.");
+  const raw = await readCapped(req, MAX_BODY_BYTES);
+  if (raw === null) return fail(413, "That photo is over 4 MB.");
 
   let body: unknown;
   try {
