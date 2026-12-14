@@ -20,7 +20,7 @@ npm run dev            # http://localhost:3000
 |---|---|
 | `src/app/` | The page, layout, global styles and the API routes. |
 | `src/components/shell/` | The CareLoop shell built from the Figma design: top bar, Home dashboard, ask bar, answer view and History sheet. |
-| `src/components/care/` | Care components the model can render. |
+| `src/components/care/` | The 5 screens the model can render: `TodaySchedule`, `DischargeReview`, `RefillAlert`, `CareSettings`, `VisitBrief`. |
 | `src/lib/care/` | Care data: zod schemas, sample data, dose and refill logic, the browser store, and the `careContext` sent with each question. |
 | `src/lib/` | OpenUI client, API client, models, tools and the component library. |
 | `public/figma/` | Icons and illustrations exported from the Figma file. |
@@ -34,7 +34,7 @@ npm run dev            # http://localhost:3000
 | `npm run dev` | Development server. |
 | `npm run build` / `npm start` | Production build and server. |
 | `npm test` | Unit tests with `node --test`. |
-| `npm run test:e2e` | Playwright flows at 375 px and 1280 px. Every outside call is stubbed, so no AI credits are spent. Install the browser once with `npx playwright install chromium`. |
+| `npm run test:e2e` | Playwright flows at 375 px and 1280 px. Every outside call is stubbed, so no AI credits are spent. Install the browser once with `npx playwright install chromium`. It reuses a dev server already running on port 3001; start one and let it load first, or the first tests may time out on a cold compile. |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint. |
 
 ## How a question flows
@@ -43,6 +43,15 @@ npm run dev            # http://localhost:3000
 2. On each question it sends the chat messages plus a `careContext` snapshot to `POST /api/chat`.
 3. The route validates `careContext` against the contract and passes it to the model as read-only data.
 4. The model answers with an OpenUI screen, which the shell renders in the answer view.
+5. Taps inside a screen (a dose, Apply, Mark ordered) change the store directly; no model call. Answers reopened from History never offer a live Apply.
+
+## Discharge photos
+
+"Upload photo" accepts JPEG, PNG or WebP. The browser shrinks it to at most 1600 px on the longest side, sends it to `/api/discharge/extract` as a JPEG data URL, and keeps it in memory only, so it is gone after a reload (the reviewed lines stay).
+
+## Reset
+
+☰ menu → **Reset demo data** puts the sample data back, after asking first.
 
 ## Discharge review without the backend
 

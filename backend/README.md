@@ -17,6 +17,14 @@ Request and response shapes, error codes and limits are defined in [docs/API_CON
 
 The server reads `THESYS_API_KEY` (required), `APP_ID` and `DEMO_USER_ID`. Keys are server-side only and are set in Railway by the project owner, never committed. See [`frontend/.env.example`](../frontend/.env.example).
 
+## To build next
+
+From the status table at the top of [docs/API_CONTRACT.md](../docs/API_CONTRACT.md):
+
+1. `POST /api/discharge/extract` (§2.2). The frontend already calls it and handles every status in the contract. The exact success and error bodies it expects are the mocks in `src/lib/care/fixtures.ts`.
+2. The `cl_vid` visitor ID cookie for `/api/frontend-token` and `ownsThread()` (§2.3).
+3. Railway: `prebuild`, per-visitor rate limits and `DEMO_LOCKED` (§2.6).
+
 ## Planned
 
 Phase 3 of the plan may move these routes into a standalone service here. Until then, add no code to this folder.
