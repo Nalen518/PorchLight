@@ -47,3 +47,12 @@ test("next visit: shown from followUp, hidden once past or when absent", () => {
   assert.equal(homeView(s, "2026-12-19").visit, null);
   assert.equal(homeView({ ...s, followUp: undefined }, today).visit, null); // data saved before followUp existed
 });
+
+test("this week's figure counts only the medicines each day actually had", () => {
+  const s = seed(today);
+  const added = { ...s.meds[0], id: "furosemide", name: "Furosemide", startedOn: today, source: "discharge" as const };
+  const stopped = { ...s.meds.find((m) => m.id === "aspirin")!, active: false, stoppedOn: today };
+  const v = homeView({ ...s, meds: [...s.meds.filter((m) => m.id !== "aspirin"), stopped, added] }, today);
+  // The 3 past days had the seed's 6 doses each, whatever changed today.
+  assert.deepEqual(v.week, { due: 18, taken: 16, missed: 2, days: 3 });
+});

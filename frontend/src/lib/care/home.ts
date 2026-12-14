@@ -29,10 +29,14 @@ export function homeView(s: CareState, today: string) {
 
   const taken = doses.filter((d) => d.status === "taken").length;
 
-  // shortcut: "this week" assumes today's active meds were also due on the earlier days; fine until meds change mid-week.
   const from = s.patient.homeSince && s.patient.homeSince > addDays(today, -7) ? s.patient.homeSince : addDays(today, -7);
   const days = Math.max(0, daysBetween(from, today));
-  const weekDue = days * doses.length;
+  // Each past day counts the medicines it had: a discharge can add or stop some mid-week.
+  // shortcut: uses each medicine's current slots; a changed time of day mid-week isn't replayed.
+  const weekDue = Array.from({ length: days }, (_, i) => addDays(from, i)).reduce(
+    (n, date) => n + s.meds.filter((m) => m.startedOn <= date && (!m.stoppedOn || date < m.stoppedOn)).reduce((k, m) => k + m.slots.length, 0),
+    0,
+  );
   const weekTaken = s.doseLog.filter((d) => d.status === "taken" && d.date >= from && d.date < today).length;
 
   const refills = active
