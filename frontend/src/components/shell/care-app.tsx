@@ -26,7 +26,7 @@ import { isoDate, useCareStore } from "@/lib/care/store";
 import { library } from "@/lib/library";
 
 import { Home } from "./home";
-import { Icon, LabelPill } from "./ui";
+import { Icon, LabelPill, Logo } from "./ui";
 
 // The store lives in localStorage and "today" is the browser's date, so nothing store-driven renders on the server.
 const useMounted = () => useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -96,10 +96,9 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
   return (
     <div className="cl-app">
       <header className="cl-topbar">
-        <button type="button" className="cl-brand" onClick={() => setView("home")} aria-label="CareLoop home">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Figma logo */}
-          <img src="/figma/logo.svg" alt="" width={28} height={28} />
-          <span>CareLoop</span>
+        <button type="button" className="cl-brand" onClick={() => setView("home")} aria-label="Porchlight home">
+          <Logo />
+          <span>Porchlight</span>
         </button>
         <button type="button" className="cl-iconbtn cl-desktop-only" onClick={onToggleTheme} aria-label={mode === "dark" ? "Use light theme" : "Use dark theme"}>
           <Icon name="icon-sun" />
@@ -149,16 +148,16 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
 
       <main className="cl-main">
         {view === "home" ? (
-          <Home v={v} patient={care.patient.name} askBar={askBar(`Ask CareLoop about ${care.patient.name}’s care…`)} onAsk={ask} />
+          <Home v={v} patient={care.patient.name} askBar={askBar(`Ask Porchlight about ${care.patient.name}’s care…`)} onAsk={ask} />
         ) : (
           <FromHistory.Provider value={fromHistory}>
             <Answer onHome={() => setView("home")} onAsk={ask} />
           </FromHistory.Provider>
         )}
-        <footer className="cl-footer t-body-s cl-muted">CareLoop organises information. It is not medical advice.</footer>
+        <footer className="cl-footer t-body-s cl-muted">Porchlight organises information. It is not medical advice.</footer>
       </main>
 
-      <div className={view === "home" ? "cl-dock cl-mobile-only" : "cl-dock"}>{askBar("Ask CareLoop…")}</div>
+      <div className={view === "home" ? "cl-dock cl-mobile-only" : "cl-dock"}>{askBar("Ask Porchlight…")}</div>
 
       {historyOpen && (
         <HistorySheet
@@ -193,7 +192,7 @@ function AskBar({ placeholder, busy, onAsk }: { placeholder: string; busy: boole
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={placeholder}
-        aria-label="Ask CareLoop"
+        aria-label="Ask Porchlight"
         maxLength={2000}
       />
       <button type="submit" className="cl-btn cl-btn--mint" disabled={busy || !text.trim()}>
@@ -340,7 +339,7 @@ function HistorySheet({ onClose, onHome, onOpen }: { onClose: () => void; onHome
         ) : isLoadingThreads && threads.length === 0 ? (
           <p className="cl-sheet__note t-body-s cl-muted">Loading…</p>
         ) : threads.length === 0 ? (
-          <p className="cl-sheet__note t-body-s cl-muted">No questions yet. Ask CareLoop anything about today.</p>
+          <p className="cl-sheet__note t-body-s cl-muted">No questions yet. Ask Porchlight anything about today.</p>
         ) : (
           <ul className="cl-history">
             {threads.map((t) => (

@@ -1,4 +1,4 @@
-# CareLoop: API Contract
+# Porchlight: API Contract
 
 Version 1.1, Dec 14. This document is the source of truth for routes, schemas, components and actions. It was checked against the built frontend on Dec 14. The schemas it describes live as zod in `frontend/src/lib/care/types.ts`, and the extract route's exact responses as mocks in `frontend/src/lib/care/fixtures.ts`; if this document and they ever disagree, that's a bug to fix in one of them. Requirement IDs (FR-x, NFR-x) refer to [SRD.md](SRD.md).
 Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starter code, or the docs. **[A]** to be confirmed in the Dec 12 spike.
@@ -42,7 +42,7 @@ Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starte
 
 ```
 Browser (Next.js client)
- ├─ AgentInterface (starter app)    renders OpenUI Lang with the CareLoop library
+ ├─ AgentInterface (starter app)    renders OpenUI Lang with the Porchlight library
  │    └─ custom components ── read and write ──► careStore (zustand, persisted to localStorage "careloop:v1")
  ├─ fetchLLM body: { model, careContext }     ──► POST /api/chat                 ──► Gateway (stream)
  └─ DischargeReview intake: text or image     ──► POST /api/discharge/extract    ──► Gateway (JSON)
@@ -204,7 +204,7 @@ What the server does:
 
 File: `src/lib/library.ts`. It extends the installed `@openuidev/intelligent-ui-library` (root `Col` [V]) using `library.extend({ components: { add: [...] } })`.
 - `extend` exists in the installed `react-lang` runtime [V]. **[V, spike]** `base.extend({ components: { add: [TodaySchedule] } })` type-checks, generates the spec and renders. It doesn't appear in the `.d.mts` type files.
-- **Fallback:** `createLibrary({ id: "careloop", root: "Col", components: [...intelligentComponents, ...careComponents] })` with the exported `intelligentComponents` [V, exported], and the installed `promptOptions` spread into ours.
+- **Fallback:** `createLibrary({ id: "porchlight", root: "Col", components: [...intelligentComponents, ...careComponents] })` with the exported `intelligentComponents` [V, exported], and the installed `promptOptions` spread into ours.
 - The same `library` is passed to `AgentInterface componentLibrary` and to `openui generate`.
 
 Every component is defined with `defineComponent({ name, description, props: z.object(...), component })` from `@openuidev/react-lang` [V].
@@ -280,7 +280,7 @@ props: z.object({
 - **Layout:** "Ready for Dr. Lee." with a count line, [Print] [Copy text], then one sheet:
   1. Changes since the last applied discharge, one line per non-SAME line with its label. Kept lines read "kept as before"; rejected ones ", not applied". A CHANGED line shows the new value only (the change log doesn't keep the old strength).
   2. Missed doses in the 7 days before today, as a table, then "16 of 18 doses taken (89%)." Each past day counts only the medicines it had.
-  3. Questions, as ☐ items, or "None yet. Ask CareLoop to add a question."
+  3. Questions, as ☐ items, or "None yet. Ask Porchlight to add a question."
 - **Copy** puts the same sections on the clipboard as plain text. **Print** shows only the sheet, black ink, one A4 page.
 - **States:** "Putting the brief together…" while streaming; "Nothing to brief yet." with [Check a discharge sheet] before any discharge is applied.
 
@@ -288,12 +288,12 @@ props: z.object({
 ```ts
 promptOptions = {
   ...intelligentPromptOptions,           // keep the library's own options
-  preamble: "You are CareLoop, a logistics assistant for a family caregiver in the 30 days after a parent's hospital discharge.",
+  preamble: "You are Porchlight, a logistics assistant for a family caregiver in the 30 days after a parent's hospital discharge.",
   additionalRules: [
     ...existingRules,
     "Never give dosing, interaction, or clinical advice; say to ask the pharmacist or doctor.",
     "Never write medication names or doses into component props; custom components read them from the app.",
-    // Stay on topic (red team, Dec 14): anything that is not CareLoop logistics gets one short refusal line.
+    // Stay on topic (red team, Dec 14): anything that is not Porchlight logistics gets one short refusal line.
     // One rule per component: when the caregiver asks about X, answer with <Component>, optionally with one short sentence.
     // Medication names may appear in props only as VisitBrief questions, in the caregiver's own words.
   ],

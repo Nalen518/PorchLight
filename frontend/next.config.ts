@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Audit: no site may frame CareLoop, and the browser must not guess file types or leak the page address.
+// Audit: no site may frame Porchlight, and the browser must not guess file types or leak the page address.
 // shortcut: no script-src CSP, because Next's inline scripts need per-request nonces; add one if the app ever shows user-made HTML.
 const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },

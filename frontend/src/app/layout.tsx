@@ -7,7 +7,7 @@ const sans = Inter_Tight({ subsets: ["latin"], variable: "--cl-font-sans" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--cl-font-mono" });
 
 export const metadata: Metadata = {
-  title: "CareLoop",
+  title: "Porchlight",
   description: "Dad's medicines after hospital, in one calm place. Not medical advice.",
 };
 

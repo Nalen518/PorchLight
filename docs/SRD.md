@@ -1,11 +1,11 @@
-# CareLoop: Software Requirements Document (SRD)
+# Porchlight: Software Requirements Document (SRD)
 
 Version 1.1, Dec 14 (updated to match the built frontend). Related documents: [PLAN.md](PLAN.md) and [API_CONTRACT.md](API_CONTRACT.md).
 Labels: **[V]** checked in the hackathon rules, the docs or the installed code. **[A]** assumption, to be confirmed by a spike.
 In the Priority column, **M** means MVP (must have) and **N** means nice-to-have.
 
 ## 1. Purpose and scope
-CareLoop is a web app for family caregivers during the first 30 days after a parent leaves hospital. It does three things:
+Porchlight is a web app for family caregivers during the first 30 days after a parent leaves hospital. It does three things:
 1. Turns a discharge sheet (pasted text or a photo) into a medication list that the caregiver checks line by line.
 2. Runs the daily schedule from that list.
 3. Prepares the brief for the follow-up appointment.
@@ -73,14 +73,14 @@ Every answer is an OpenUI screen built from our component library. The app handl
 | FR-40 | Every chat request sends a compact `careContext` snapshot (patient, active medications as id + name, today's progress, the discharge status, refills due). The server sends it to the model as a second system message, marked as data and not instructions. It never appends it to the cloud system prompt, which is a JSON payload [V] (see API_CONTRACT §2.1). | The context stays under 8 KB with the seed data. |
 | FR-41 | The care data persists in `localStorage` under the key `careloop:v1`. The chat threads persist in OpenUI Cloud storage, as in the starter app [V]. | US-7 passes after closing and reopening the browser. |
 | FR-42 | On first run the store loads the seed data ("Dad", 5 medications, 3 days of history). A **Reset demo data** item in the ☰ menu restores it, after asking for confirmation. | Reset restores the seed exactly, and Cancel changes nothing. |
-| FR-43 | The starter prompts are replaced with 3 demo prompts: "Discharge papers", "Morning pills to 9" and "Prep for Dr. Lee" (desktop Home). Today's schedule needs no starter, since Home already shows it. The app name and logo become CareLoop. | Visible on the Home screen. |
+| FR-43 | The starter prompts are replaced with 3 demo prompts: "Discharge papers", "Morning pills to 9" and "Prep for Dr. Lee" (desktop Home). Today's schedule needs no starter, since Home already shows it. The app name and logo become Porchlight. | Visible on the Home screen. |
 | FR-45 | **Deployment (D9):** the app runs on Railway at a public URL. Each browser gets an anonymous visitor ID in an `httpOnly` cookie. That ID scopes its OpenUI Cloud threads in place of the shared `demo-user`, so visitors never see each other's history. | Two browsers show separate histories and separate care data. |
-| FR-44 | **App shell (D10):** opening the app shows a **home view** built straight from the store, with no model call: today's doses by slot, this week's figure, refills and the next visit. An **Ask CareLoop** bar is always on screen. Each answer is drawn full width in the main area, with no chat bubbles. Past questions are listed in **History** (a bottom sheet on mobile, a side panel on desktop), and **Today** goes back to the home view. An answer opened from History never offers a live Apply. | A cold start makes 0 Gateway calls. A question replaces the main view, and Home brings the home view back. |
+| FR-44 | **App shell (D10):** opening the app shows a **home view** built straight from the store, with no model call: today's doses by slot, this week's figure, refills and the next visit. An **Ask Porchlight** bar is always on screen. Each answer is drawn full width in the main area, with no chat bubbles. Past questions are listed in **History** (a bottom sheet on mobile, a side panel on desktop), and **Today** goes back to the home view. An answer opened from History never offers a live Apply. | A cold start makes 0 Gateway calls. A question replaces the main view, and Home brings the home view back. |
 
 ## 4. Non-functional requirements
 | ID | Area | Requirement |
 |---|---|---|
-| NFR-1 | **Safety** | The model's system rules ban dosing, interaction and clinical advice. When asked, the model says to ask a pharmacist or doctor and still shows the relevant screen. A permanent footer reads "CareLoop organises information. It is not medical advice." |
+| NFR-1 | **Safety** | The model's system rules ban dosing, interaction and clinical advice. When asked, the model says to ask a pharmacist or doctor and still shows the relevant screen. A permanent footer reads "Porchlight organises information. It is not medical advice." |
 | NFR-2 | **Safety** | Medication names, doses and instructions shown on screen come only from the store (seed data, or lines the user confirmed). Components never show a medication string passed in by the model, except in the extraction draft, which must be confirmed. |
 | NFR-3 | **Privacy** | No care data is saved on our server. The care context and photos travel only through the request to the Gateway. The README says so, and says to use sample data in demos. |
 | NFR-4 | **Security** | `THESYS_API_KEY` stays on the server [V, AGENTS.md]. Request bodies are validated with zod, with size limits (see the API contract). Text the user wrote never goes into `additionalRules` or `examples` [V]. |
@@ -111,7 +111,7 @@ Every answer is an OpenUI screen built from our component library. The app handl
 The model may combine one custom component with built-in text or cards in the same answer.
 
 ## 7. Constraints from the hackathon rules [V] (burnthechat.com)
-| Rule | How CareLoop meets it |
+| Rule | How Porchlight meets it |
 |---|---|
 | OpenUI must do real work | Every answer is OpenUI Lang rendered with our component library through the Gateway. |
 | Each answer is the right screen | Section 6 maps each kind of question to a screen, and CP3 measures it. |

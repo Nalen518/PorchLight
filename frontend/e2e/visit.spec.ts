@@ -21,7 +21,7 @@ async function openBrief(page: Page, state: unknown) {
   await page.addInitScript((st) => localStorage.setItem("careloop:v1", JSON.stringify({ state: st, version: 1 })), state);
   await stubBackend(page, { answers: ["visit-brief"] });
   await page.goto("/");
-  const box = page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+  const box = page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
   await box.fill("Prep me for Dr. Lee on Friday");
   await box.press("Enter");
   await expect(page.getByRole("region", { name: "Visit brief" })).toBeVisible({ timeout: 20_000 });
@@ -67,7 +67,7 @@ test("FR-31: Print calls window.print and the print view shows only the sheet", 
 
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
-  await expect(page.getByRole("textbox", { name: "Ask CareLoop" }).first()).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Ask Porchlight" }).first()).toBeHidden();
   await expect(sheet(page)).toBeVisible();
 });
 
@@ -83,11 +83,12 @@ test("fits the screen without sideways scrolling", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("dark theme: the sheet's logo is inverted like the top bar's, and printed black", async ({ page }) => {
+test("dark theme: the sheet's logo outline follows the text colour, and prints black", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await openBrief(page, applied());
-  const logo = sheet(page).locator("img");
-  await expect(logo).toHaveCSS("filter", "invert(1)");
+  const outline = sheet(page).locator(".cl-logo g");
+  const text = await sheet(page).locator(".cl-vb-h").evaluate((el) => getComputedStyle(el).color);
+  await expect(outline).toHaveCSS("stroke", text); // light on the dark card, not the old dark-on-dark
   await page.emulateMedia({ media: "print" });
-  await expect(logo).toHaveCSS("filter", "none");
+  await expect(outline).toHaveCSS("stroke", "rgb(0, 0, 0)");
 });

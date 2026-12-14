@@ -9,7 +9,7 @@ const meds = (page: Page) =>
 async function openRefills(page: Page) {
   await stubBackend(page, { answers: ["refill-alert"] });
   await page.goto("/");
-  const ask = page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+  const ask = page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
   await ask.fill("Any refills coming up?");
   await ask.press("Enter");
   await expect(page.getByRole("region", { name: "Refills" })).toBeVisible({ timeout: 20_000 });
@@ -69,7 +69,7 @@ test("empty: with nothing tracked it says so and shows no cards", async ({ page 
 test("withinDays from the model widens the window: an ordered refill inside it is still waiting", async ({ page }) => {
   await stubBackend(page, { answers: ["refill-alert-14"] });
   await page.goto("/");
-  const ask = page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+  const ask = page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
   await ask.fill("What runs out in the next two weeks?");
   await ask.press("Enter");
   await expect(page.getByRole("region", { name: "Refills" })).toBeVisible({ timeout: 20_000 });

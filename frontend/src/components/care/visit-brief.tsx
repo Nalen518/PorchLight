@@ -8,7 +8,7 @@ import { addDays } from "@/lib/care/dates";
 import { homeView, SLOT_LABEL } from "@/lib/care/home";
 import { isoDate, useCareStore } from "@/lib/care/store";
 import type { ExtractedLine } from "@/lib/care/types";
-import { LabelPill } from "@/components/shell/ui";
+import { LabelPill, Logo } from "@/components/shell/ui";
 import "./discharge.css";
 import "./visit.css";
 
@@ -50,7 +50,7 @@ function VisitBriefView({ visitTitle, questions }: { visitTitle?: string | null;
       <section className="cl-dr cl-vb" aria-label="Visit brief">
         <div className="cl-dr-card cl-vb-empty">
           <h2 className="cl-dr-strong cl-vb-h">Nothing to brief yet.</h2>
-          <p className="cl-dr-secondary">Apply a discharge sheet first, then CareLoop can list what changed.</p>
+          <p className="cl-dr-secondary">Apply a discharge sheet first, then Porchlight can list what changed.</p>
           <button type="button" className="cl-btn cl-btn--mint" onClick={() => triggerAction(`Here are ${s.patient.name}'s discharge papers`)}>
             Check a discharge sheet
           </button>
@@ -90,7 +90,7 @@ function VisitBriefView({ visitTitle, questions }: { visitTitle?: string | null;
     `3. Questions for ${doctor ?? "the doctor"}`,
     ...(qs.length ? qs.map((q) => `- [ ] ${q}`) : ["- None yet"]),
     "",
-    "Made with CareLoop. CareLoop organises information. It is not medical advice.",
+    "Made with Porchlight. Porchlight organises information. It is not medical advice.",
   ].join("\n");
 
   const copy = () =>
@@ -123,8 +123,7 @@ function VisitBriefView({ visitTitle, questions }: { visitTitle?: string | null;
       <div className="cl-vb-stage">
         <article className="cl-vb-sheet" aria-label="Brief">
           <header className="cl-vb-head">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Figma logo */}
-            <img src="/figma/logo.svg" alt="" width={28} height={28} />
+            <Logo />
             <div>
               <h3 className="cl-vb-h">Visit brief · {title}</h3>
               <p className="t-body-s cl-dr-secondary">{sub}</p>
@@ -170,10 +169,10 @@ function VisitBriefView({ visitTitle, questions }: { visitTitle?: string | null;
               {qs.map((q, i) => <li key={i}><span aria-hidden>☐</span>{q}</li>)}
             </ul>
           ) : (
-            <p className="cl-dr-secondary">None yet. Ask CareLoop to add a question.</p>
+            <p className="cl-dr-secondary">None yet. Ask Porchlight to add a question.</p>
           )}
 
-          <footer className="t-body-s cl-dr-secondary cl-vb-foot">Made with CareLoop. CareLoop organises information. It is not medical advice.</footer>
+          <footer className="t-body-s cl-dr-secondary cl-vb-foot">Made with Porchlight. Porchlight organises information. It is not medical advice.</footer>
         </article>
       </div>
     </section>

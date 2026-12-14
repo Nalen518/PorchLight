@@ -4,7 +4,7 @@ import { seed } from "../src/lib/care/seed.ts";
 import { setDoseStatus } from "../src/lib/care/state.ts";
 import { stubBackend, TODAY } from "./stubs.ts";
 
-const askBar = (page: import("@playwright/test").Page) => page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+const askBar = (page: import("@playwright/test").Page) => page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
 
 test("cold start shows seed figures and makes no backend calls", async ({ page }) => {
   const { chatBodies, outside } = await stubBackend(page);

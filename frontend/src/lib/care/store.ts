@@ -49,7 +49,7 @@ export const useCareStore = create<CareState & Actions>()(
       };
     },
     {
-      name: "careloop:v1",
+      name: "careloop:v1", // kept from the old product name: renaming the key would wipe every browser's saved data
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => dataOf(s),

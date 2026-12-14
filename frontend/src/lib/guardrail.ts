@@ -1,4 +1,4 @@
-// Output guardrail (audit): CareLoop never gives dosing, interaction or clinical advice. The prompt says so; this checks the answer.
+// Output guardrail (audit): Porchlight never gives dosing, interaction or clinical advice. The prompt says so; this checks the answer.
 // It only detects and logs for now. shortcut: phrase patterns catch the obvious, not every wording; add a classifier call (costs one Gateway call a chat) if the logs show misses.
 
 const ADVICE: [string, RegExp][] = [

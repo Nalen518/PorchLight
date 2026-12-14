@@ -1,4 +1,4 @@
-# CareLoop: one .gitignore for the whole repo (frontend/ and backend/).
+# Porchlight: one .gitignore for the whole repo (frontend/ and backend/).
 
 # ── Secrets: never commit ─────────────────────────────────────────
 .env

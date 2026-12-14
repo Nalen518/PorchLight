@@ -1,6 +1,6 @@
-# CareLoop frontend
+# Porchlight frontend
 
-The Next.js 16 app (App Router, Turbopack). It serves the CareLoop UI and, until the backend is split out, the API routes described in [../backend/README.md](../backend/README.md).
+The Next.js 16 app (App Router, Turbopack). It serves the Porchlight UI and, until the backend is split out, the API routes described in [../backend/README.md](../backend/README.md).
 
 Before changing OpenUI code, read [AGENTS.md](AGENTS.md), the OpenUI guide for coding agents.
 
@@ -19,7 +19,7 @@ npm run dev            # http://localhost:3000
 | Path | What it holds |
 |---|---|
 | `src/app/` | The page, layout, global styles and the API routes. |
-| `src/components/shell/` | The CareLoop shell built from the Figma design: top bar, Home dashboard, ask bar, answer view and History sheet. |
+| `src/components/shell/` | The Porchlight shell built from the Figma design: top bar, Home dashboard, ask bar, answer view and History sheet. |
 | `src/components/care/` | The 5 screens the model can render: `TodaySchedule`, `DischargeReview`, `RefillAlert`, `CareSettings`, `VisitBrief`. |
 | `src/lib/care/` | Care data: zod schemas, sample data, dose and refill logic, the browser store, and the `careContext` sent with each question. |
 | `src/lib/` | OpenUI client, API client, models, tools and the component library. |

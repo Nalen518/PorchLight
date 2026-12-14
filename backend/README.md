@@ -1,6 +1,6 @@
 # Backend
 
-CareLoop's server code currently runs **inside the Next.js app in [`../frontend`](../frontend)**, as API routes. The whole app deploys to Railway as one service (decision D9 in [docs/PLAN.md](../docs/PLAN.md)). This folder exists so the server side has its own home when it is split out.
+Porchlight's server code currently runs **inside the Next.js app in [`../frontend`](../frontend)**, as API routes. The whole app deploys to Railway as one service (decision D9 in [docs/PLAN.md](../docs/PLAN.md)). This folder exists so the server side has its own home when it is split out.
 
 ## Where the server code is today
 

@@ -27,7 +27,7 @@ const messageOf = (e: unknown) =>
   e instanceof ApiError
     ? e.message
     : e instanceof ContractError
-      ? "CareLoop got an answer it couldn’t read. Try again."
+      ? "Porchlight got an answer it couldn’t read. Try again."
       : (e as Error).message || "Something went wrong.";
 
 /** Which group a line sits in. A line with a check goes to "Needs a check" whatever its label. */
@@ -454,7 +454,7 @@ function Applied({ d, onAnother }: { d: Discharge; onAnother: () => void }) {
   return (
     <section className="cl-dr cl-dr-applied" aria-label="Discharge review">
       {/* eslint-disable-next-line @next/next/no-img-element -- Figma sticker, decorative */}
-      <img src="/careloop/sticker-discharge-checked.svg" alt="" width={168} height={168} />
+      <img src="/porchlight/sticker-discharge-checked.svg" alt="" width={168} height={168} />
       <h2 className="cl-dr-title">Discharge applied.</h2>
       <p className="cl-dr-title cl-dr-title--muted">
         {total ? `${total} ${total === 1 ? "change" : "changes"} saved to ${patient}’s list.` : `No changes to ${patient}’s list.`}

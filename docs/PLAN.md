@@ -1,10 +1,10 @@
-# CareLoop: Build Plan
+# Porchlight: Build Plan
 
 **Burn The Chat, Application track. Solo build. Deadline Dec 20, 11:59 PM PT.**
 Status as of Dec 14. Labels: **[V]** checked in docs or code, **[A]** assumption.
 
 ## Pitch (one sentence a judge can repeat)
-> CareLoop turns Dad's hospital discharge sheet into a checked medication list and a daily care screen: the first 30 days home, without the mix-ups.
+> Porchlight turns Dad's hospital discharge sheet into a checked medication list and a daily care screen: the first 30 days home, without the mix-ups.
 
 ## Who it's for
 An adult child managing a parent's medications after a hospital stay, often from another city.
@@ -14,8 +14,12 @@ An adult child managing a parent's medications after a hospital stay, often from
 ## Why we win against the competition
 Kinly, Together, Zenia, Caring Village and CircleCare already do reminders, pill-bottle scans and family sharing.
 - **[A]** From their listings, none of them shows **what changed after a hospital stay**: medications started, stopped or changed, and the ones **the sheet never mentions**. We have not used the apps ourselves.
+- **Closer competitors (found Dec 15):**
+  - **Tend: Recovery Care** (App Store id6760955362): caregivers upload discharge paperwork and Tend turns it into a daily plan.
+  - **Discharge Buddy**, a lablab.ai hackathon project.
+  - So "turn discharge papers into a plan" is **not** unique. Our edge is narrower: the **NOT MENTIONED** check (medications on Dad's list that the sheet leaves out) and **confirm-each-line** before anything changes. We pitch those two, not the upload. [A]: we only read Tend's store description.
 - Missed and mismatched medication changes are one of the documented hazards at discharge (PMC9590396).
-- We do **not** claim CareLoop prevents the 40% figure. Before that figure goes on the title card, check it against the JGIM paper itself, not only AARP's summary.
+- We do **not** claim Porchlight prevents the 40% figure. Before that figure goes on the title card, check it against the JGIM paper itself, not only AARP's summary.
 
 ## How the app is built (key choice)
 **The model picks the screen. The store owns the data.**
@@ -101,7 +105,7 @@ Full details are in [SRD.md](SRD.md). Routes and schemas are in [API_CONTRACT.md
 | 5–25s | "Dad's coming home, here are his discharge papers" → photo of the sheet | `DischargeReview`: photo on the left, lines on the right marked NEW / STOPPED / CHANGED / **NOT MENTIONED: ask the pharmacist**. One line says "? check" and blocks Apply until it's fixed. Then the user confirms each line and taps Apply. |
 | 25–40s | "What does Dad need today?" | `TodaySchedule` already shows the new medication and has dropped the stopped one. Tap ✓ on the morning dose. |
 | 40–50s | "He wakes at 9 now, move his morning pills" | `CareSettings` shows morning 08:00 → 09:00. Tap Apply, and the schedule changes time. |
-| 50–60s | "Prep me for Dr. Lee on Friday" → reload the page | `VisitBrief`: changes since discharge, missed doses, and questions for the doctor. The reload shows everything is still there. End card: "CareLoop: the first 30 days home." |
+| 50–60s | "Prep me for Dr. Lee on Friday" → reload the page | `VisitBrief`: changes since discharge, missed doses, and questions for the doctor. The reload shows everything is still there. End card: "Porchlight: the first 30 days home." |
 
 **Backup demo if photo input fails:** in the 5–25s moment, tap "Load sample discharge", which uses pasted text. The rest of the demo stays the same.
 
@@ -124,8 +128,8 @@ Full details are in [SRD.md](SRD.md). Routes and schemas are in [API_CONTRACT.md
 | ID | Decision | Why | Cost |
 |---|---|---|---|
 | D1 | Application track | Your choice | No other track prizes |
-| D2 | Shortlist CareLoop and SubSweep | Your choice | Ideas 3–5 dropped |
-| D3 | CareLoop, logistics only, never dosing advice | Rocket Money's Rowan already does SubSweep's job | Medical wording has to stay careful |
+| D2 | Shortlist Porchlight and SubSweep | Your choice | Ideas 3–5 dropped |
+| D3 | Porchlight, logistics only, never dosing advice | Rocket Money's Rowan already does SubSweep's job | Medical wording has to stay careful |
 | D4 | Headline feature is the discharge diff | No competitor has it, and the 40% error rate makes the case | We have to parse messy discharge text |
 | D5 | Whole product covers the hospital-to-home period | A sharper pitch; the daily schedule brings people back | Fewer people need it at any given time |
 | D6 | Paste text and photo | Your choice: people want the simplest input | Photo through the Gateway is unverified. It's cut #1. |

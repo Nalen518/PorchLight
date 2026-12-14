@@ -38,7 +38,7 @@ export async function postJson<S extends z.ZodType>(url: string, body: unknown, 
     res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new NetworkError("Couldn't reach CareLoop. Check your connection and try again.");
+    throw new NetworkError("Couldn't reach Porchlight. Check your connection and try again.");
   }
 
   return parseResponse(url, res, schema);

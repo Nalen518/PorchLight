@@ -1,12 +1,12 @@
-# CareLoop
+# Porchlight
 
-CareLoop helps family caregivers through the first 30 days after a parent leaves hospital:
+Porchlight helps family caregivers through the first 30 days after a parent leaves hospital:
 
 1. It turns a discharge sheet into a medication list the caregiver checks line by line.
 2. It runs the daily dose schedule and refill reminders from that list.
 3. It prepares the brief for the follow-up visit.
 
-Every answer is a generated [OpenUI](https://www.openui.com) screen. CareLoop handles logistics only: it never gives dosing, interaction or clinical advice.
+Every answer is a generated [OpenUI](https://www.openui.com) screen. Porchlight handles logistics only: it never gives dosing, interaction or clinical advice.
 
 Built for the Burn The Chat hackathon (OpenUI, Application track).
 
@@ -17,7 +17,7 @@ Built for the Burn The Chat hackathon (OpenUI, Application track).
 
 ## Safety and privacy
 
-- **Logistics only.** CareLoop never gives dosing, interaction or clinical advice. It tells you to ask a pharmacist or doctor. Every screen carries "CareLoop organises information. It is not medical advice."
+- **Logistics only.** Porchlight never gives dosing, interaction or clinical advice. It tells you to ask a pharmacist or doctor. Every screen carries "Porchlight organises information. It is not medical advice."
 - **The model picks the screen; the app owns the data.** Medicine names and doses on screen come from the app's own store, never from the model. A discharge sheet changes nothing until you confirm each line and press Apply.
 - **Your care data stays in your browser** (`localStorage`). Nothing about the patient is saved on the server. Discharge photos are kept in memory only and are gone after a reload.
 - **Use the sample data in demos.** "Dad" and his medicines are invented. Don't enter a real person's details on a public link.
@@ -27,7 +27,7 @@ Built for the Burn The Chat hackathon (OpenUI, Application track).
 
 | Folder | What it holds |
 |---|---|
-| [`frontend/`](frontend/) | The Next.js app: the CareLoop UI and, for now, its API routes (`/api/chat`, `/api/frontend-token`). |
+| [`frontend/`](frontend/) | The Next.js app: the Porchlight UI and, for now, its API routes (`/api/chat`, `/api/frontend-token`). |
 | [`backend/`](backend/) | Where the server code is documented. It still runs inside `frontend/`; see [backend/README.md](backend/README.md). |
 | [`docs/`](docs/) | Requirements ([SRD](docs/SRD.md)), delivery plan ([PLAN](docs/PLAN.md)) and the API contract ([API_CONTRACT](docs/API_CONTRACT.md)). |
 

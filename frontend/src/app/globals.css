@@ -87,7 +87,7 @@ strong {
   font-variation-settings: normal;
 }
 
-/* CareLoop tokens: Figma v3 "01 · Foundations" variables, light and dark modes.
+/* Porchlight tokens: Figma v3 "01 · Foundations" variables, light and dark modes.
    Dark applies when <html data-theme="dark"> (set by the shell in Phase 2). */
 :root {
   --cl-bg-page: #faf4e6;
@@ -155,7 +155,7 @@ strong {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* CareLoop spike styles (shortcut: plain CSS until the Dec 18 polish pass) */
+/* Porchlight spike styles (shortcut: plain CSS until the Dec 18 polish pass) */
 .cl-card { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
 .cl-head { display: flex; justify-content: space-between; align-items: baseline; }
 .cl-head h2 { font-size: 1.15rem; font-weight: 600; margin: 0; }

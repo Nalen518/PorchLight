@@ -10,7 +10,7 @@ const settings = (page: Page) =>
 async function ask(page: Page, answer: Answer, text = "Move his morning pills to 9") {
   await stubBackend(page, { answers: [answer] });
   await page.goto("/");
-  const box = page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+  const box = page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
   await box.fill(text);
   await box.press("Enter");
   await expect(page.getByRole("region", { name: "Care settings" })).toBeVisible({ timeout: 20_000 });

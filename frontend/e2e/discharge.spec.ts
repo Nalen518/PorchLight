@@ -12,7 +12,7 @@ const stored = (page: Page) =>
 /** Opens the review through the starter, as a caregiver would; the chat stub answers with DischargeReview. */
 async function openReview(page: Page, url = "/") {
   await page.goto(url);
-  const ask = page.getByRole("textbox", { name: "Ask CareLoop" }).locator("visible=true");
+  const ask = page.getByRole("textbox", { name: "Ask Porchlight" }).locator("visible=true");
   await ask.fill("Here are Dad's discharge papers");
   await ask.press("Enter");
   // First use compiles the component on the dev server, which can take longer than the default 5 s.
