@@ -12,7 +12,8 @@ Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starte
 | Store actions, data schemas, seed, sample sheet | §4–§6 | Built |
 | `POST /api/discharge/extract` | §2.2 | **Backend to build.** The client (`src/lib/care/extract.ts`) and the error screens already follow §2.2. |
 | `visitorId()` cookie for `/api/frontend-token` and `ownsThread()` | §2.3 | **Backend to build** |
-| Railway: `prebuild`, rate limits, `DEMO_LOCKED` | §2.6 | **Backend to build** |
+| Railway: `prebuild`, rate limits (per visitor and app-wide), `DEMO_LOCKED`, required env check | §2.6 | **Backend to build** |
+| `GET /api/health` | §2.7 | **Backend to build** (added Dec 14) |
 | `/api/medinfo` | §2.5 | Nice-to-have, not started |
 
 ## 0. Rules this contract follows
@@ -96,8 +97,9 @@ What the server does:
 
 Responses:
 - `200`: an AI SDK UIMessage stream, unchanged [V].
-- `400 { error: { message } }`: bad `messages`, `threadId` or `model`, or **`careContext` fails the schema or is over 8 KB**.
+- `400 { error: { message } }`: the body isn't JSON, bad `messages`, `threadId` or `model`, or **`careContext` fails the schema or is over 8 KB**.
 - `404`: the thread isn't this user's (unchanged).
+- `429` daily limit and `503` `DEMO_LOCKED`, same bodies as §2.2 (§2.6). Checked before any Gateway call.
 - Gateway errors arrive inside the stream. `AgentInterface` shows them, and we don't rewrite them.
 
 Client: in `src/components/shell/care-app.tsx`, a `fetch` wrapper passed to `fetchLLM` adds `model` and `careContext: buildCareContext(useCareStore.getState(), isoDate())` to every request. **[V]** `fetchLLM` copies `body` once at creation, so `body` would send stale care data; the wrapper reads the store on every request instead.
@@ -153,6 +155,7 @@ What the server does:
   2. If anything is unclear, set that field to `null` and `legible` to `false`.
   3. Only list medications. Ignore diet advice, activity notes and appointments.
   4. Output JSON matching the schema, and nothing else.
+- **Timeout (Dec 14 decision):** the server stops waiting for the Gateway after 45 s and returns the 502 "Couldn't read the sheet. Try again." No new status.
 - Nothing is saved on the server. The image and text aren't logged; only the status and how long the request took.
 - **The diff is not computed here.** The client runs `computeDiff` (section 5).
 
@@ -164,10 +167,14 @@ What the server does:
 | Item | Value |
 |---|---|
 | Service | One Railway service built from the repo. Build with `npm run build` (the `generate` step must run before it: add `"prebuild": "npm run generate"`), start with `npm start`. |
-| Env vars (**you** set these in Railway; never committed) | `THESYS_API_KEY`, `APP_ID`, and optionally `DEMO_LOCKED` |
-| Rate limits | Per `cl_vid`: `/api/chat` 30 a day, `/api/discharge/extract` 10 a day. Going over returns `429 { error: { message: "Daily demo limit reached. Try tomorrow.", type: "demo_limit" } }`. Counts are kept in memory, so they reset on redeploy. That's fine for a demo. |
+| Env vars (**you** set these in Railway; never committed) | `THESYS_API_KEY` and `APP_ID` (**required**: the server refuses to start without them), and optionally `DEMO_LOCKED`. `DEMO_USER_ID` is removed: the visitor ID replaces it, and threads saved under the old shared id are no longer shown (Dec 14 decision). |
+| Rate limits | Per `cl_vid`: `/api/chat` 30 a day, `/api/discharge/extract` 10 a day. Going over returns `429 { error: { message: "Daily demo limit reached. Try tomorrow.", type: "demo_limit" } }`. Counts are kept in memory, so they reset on redeploy. That's fine for a demo. **App-wide cap (Dec 14 decision):** 100 `/api/chat` and 30 `/api/discharge/extract` a day across all visitors, with the same 429 body, because clearing cookies resets the per-visitor count. All models in the menu stay allowed. |
 | Kill switch | When `DEMO_LOCKED=1`, both model routes return `503 { error: { message: "Demo paused" } }` |
 | Database | **None.** Care data stays in each browser's `localStorage`. |
+
+### 2.7 `GET /api/health` (added Dec 14)
+- Returns `200 { ok: true, env: "production" | "development", demoLocked: boolean }`.
+- No outside calls and no secrets, so it answers even when the Gateway is down. Used to check a deploy.
 
 ### 2.4 How the client handles errors
 | Gateway `type` [V] | What the user sees |

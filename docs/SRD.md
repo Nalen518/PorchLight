@@ -89,7 +89,7 @@ Every answer is an OpenUI screen built from our component library. The app handl
 | NFR-7 | **Accessibility** | All controls work with the keyboard, tap targets are at least 44 px, status is never shown by colour alone (each status also has a word), and contrast meets WCAG AA in light and dark mode. |
 | NFR-8 | **Responsive** | Usable at 375 px and 1280 px wide. |
 | NFR-9 | **Cost** | Under 3,000 Gateway calls a month [V]: at most 1 extraction call per submit, and `stopWhen` stays at 5 or fewer steps. |
-| NFR-11 | **Abuse and cost on the public link** | Rate limits per visitor ID: 30 `/api/chat` calls and 10 `/api/discharge/extract` calls a day, kept in memory, which is fine for a single Railway instance. An env var `DEMO_LOCKED=1` turns off model calls and shows "Demo paused". The README tells people to use sample data only. |
+| NFR-11 | **Abuse and cost on the public link** | Rate limits per visitor ID: 30 `/api/chat` calls and 10 `/api/discharge/extract` calls a day, plus an app-wide cap of 100 and 30 a day (Dec 14), kept in memory, which is fine for a single Railway instance. An env var `DEMO_LOCKED=1` turns off model calls and shows "Demo paused". The README tells people to use sample data only. |
 | NFR-10 | **Compatibility** | Props are only ever added at the end of a component's prop list, and new ones are optional, so saved threads still render [V, the docs' best practices]. |
 
 ## 5. Data requirements (summary; the full schemas are in the API contract)
