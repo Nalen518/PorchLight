@@ -12,6 +12,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const EXTRACT_SYSTEM = [
   "Extract medications from a hospital discharge sheet.",
   "Copy text exactly as written. Never guess or fill in a dose, strength, frequency or name.",
+  "Leave out notes that only describe the change, such as \"(NEW)\" or \"(was 5 mg)\": they are not part of the instructions. Keep everything else exactly as written.",
   "If anything is unclear, set that field to null and legible to false.",
   "Only list medications. Ignore diet advice, activity notes and appointments.",
   "Output JSON matching the schema, and nothing else:",
