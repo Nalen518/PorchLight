@@ -29,6 +29,8 @@
   .cl-vb-list li { align-items: flex-start; }
 }
 
+:root[data-theme="dark"] .cl-vb-sheet img { filter: invert(1); } /* same as the top bar logo */
+
 /* Figma 42:3809: A4, only the sheet, black ink, no tints. Everything that isn't the sheet or one of its parents is removed. */
 @media print {
   body *:not(:has(.cl-vb-sheet)):not(.cl-vb-sheet):not(.cl-vb-sheet *) { display: none !important; }
@@ -36,5 +38,6 @@
   .cl-vb-sheet, .cl-vb-sheet * { color: #000 !important; background: none !important; box-shadow: none !important; }
   .cl-vb-sheet { max-width: none; padding: 0; }
   .cl-vb-sheet .cl-dr-tag { border: 1px solid #000; }
+  .cl-vb-sheet img { filter: none !important; } /* paper is white, even from dark mode */
   @page { size: A4; margin: 16mm; }
 }

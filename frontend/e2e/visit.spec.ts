@@ -82,3 +82,12 @@ test("fits the screen without sideways scrolling", async ({ page }) => {
   await openBrief(page, applied());
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("dark theme: the sheet's logo is inverted like the top bar's, and printed black", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openBrief(page, applied());
+  const logo = sheet(page).locator("img");
+  await expect(logo).toHaveCSS("filter", "invert(1)");
+  await page.emulateMedia({ media: "print" });
+  await expect(logo).toHaveCSS("filter", "none");
+});
