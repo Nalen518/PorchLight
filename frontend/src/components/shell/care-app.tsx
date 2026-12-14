@@ -122,6 +122,15 @@ function Shell({ mode, onToggleTheme }: { mode: string; onToggleTheme: () => voi
             { label: "Today", run: () => setView("home") },
             { label: "History", run: () => setHistoryOpen(true) },
             { label: mode === "dark" ? "Light theme" : "Dark theme", run: onToggleTheme },
+            {
+              label: "Reset demo data",
+              // FR-42: wipes every change on this device, so it asks first.
+              run: () => {
+                if (!window.confirm(`Reset ${care.patient.name}’s data to the demo sample? Every change on this device is lost.`)) return;
+                care.resetDemo();
+                setView("home");
+              },
+            },
           ].map((item) => (
             <button
               key={item.label}

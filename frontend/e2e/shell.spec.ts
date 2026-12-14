@@ -188,3 +188,26 @@ test("History is a right-side panel on desktop and a bottom sheet on mobile", as
   if (info.project.name === "desktop-1280") expect(box.height).toBe(vp.height);
   else expect(Math.round(box.y + box.height)).toBe(vp.height); // flush bottom
 });
+
+test("FR-42: Reset demo data asks first, then restores the seed", async ({ page }) => {
+  const s = seed(TODAY);
+  await page.addInitScript((state) => {
+    if (!sessionStorage.getItem("seeded")) localStorage.setItem("careloop:v1", JSON.stringify({ state, version: 1 }));
+    sessionStorage.setItem("seeded", "1");
+  }, { ...s, settings: { ...s.settings, slots: { ...s.settings.slots, morning: "09:30" } } });
+  await stubBackend(page);
+  await page.goto("/");
+  await expect(page.getByText("Morning · 09:30")).toBeVisible();
+
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Reset demo data" }).click();
+  await expect(page.getByText("Morning · 09:30")).toBeVisible(); // Cancel keeps everything
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Reset demo data" }).click();
+  await expect(page.getByText("Morning · 08:00")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Morning · 08:00")).toBeVisible(); // the reset is saved, not just shown
+});
