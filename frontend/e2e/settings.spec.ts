@@ -73,14 +73,15 @@ const pastAnswer = { c3: [
   { id: "i2", type: "message", role: "assistant", content: 'root = Col([r])\nr = CareSettings(null, "09:00")' },
 ] };
 
-async function openFromHistory(page: Page, morning: string) {
+async function openFromHistory(page: Page, morning: string, answers?: NonNullable<Parameters<typeof stubBackend>[1]>["answers"]) {
   const s = seed(TODAY);
   await page.addInitScript((state) => localStorage.setItem("careloop:v1", JSON.stringify({ state, version: 1 })), { ...s, settings: { ...s.settings, slots: { ...s.settings.slots, morning } } });
-  await stubBackend(page, { threads: [PAST], items: pastAnswer });
+  const stub = await stubBackend(page, { threads: [PAST], items: pastAnswer, answers });
   await page.goto("/");
   await page.getByRole("button", { name: "History" }).locator("visible=true").click();
   await page.getByRole("dialog", { name: "History" }).getByText(PAST.title).click();
   await expect(page.getByRole("region", { name: "Care settings" })).toBeVisible({ timeout: 20_000 });
+  return stub;
 }
 
 test("from History, already applied: says Applied, no Apply", async ({ page }) => {
@@ -95,4 +96,12 @@ test("from History, settings differ: Out of date, no Apply", async ({ page }) =>
   await expect(page.getByText("Out of date")).toBeVisible();
   await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ask again" })).toBeVisible();
+});
+
+test("from History, Ask again sends a fresh question and the new card can be applied", async ({ page }) => {
+  const { chatBodies } = await openFromHistory(page, "08:30", ["settings-morning"]);
+  await page.getByRole("button", { name: "Ask again" }).click();
+  await expect(page.getByText("“Please move morning to 09:00.”")).toBeVisible();
+  await expect.poll(() => chatBodies.length).toBe(1);
+  await expect(page.getByRole("button", { name: "Apply" })).toBeVisible(); // a fresh answer, not from History
 });
