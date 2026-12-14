@@ -1,7 +1,7 @@
 # CareLoop: Build Plan
 
 **Burn The Chat, Application track. Solo build. Deadline Dec 20, 11:59 PM PT.**
-Status as of Dec 12. Labels: **[V]** checked in docs or code, **[A]** assumption.
+Status as of Dec 14. Labels: **[V]** checked in docs or code, **[A]** assumption.
 
 ## Pitch (one sentence a judge can repeat)
 > CareLoop turns Dad's hospital discharge sheet into a checked medication list and a daily care screen: the first 30 days home, without the mix-ups.
@@ -40,6 +40,17 @@ Plus:
 - Branding: name, starter prompts, disclaimer.
 
 Full details are in [SRD.md](SRD.md). Routes and schemas are in [API_CONTRACT.md](API_CONTRACT.md).
+
+## Progress on Dec 14
+- **Frontend: done** and pushed to `Development`. All 5 components, the Home shell, History, photo upload (in memory only), Reset demo data, and loading, empty and error states. 95 browser tests (375 and 1280 px) and 35 unit tests pass.
+- **Checkpoints:**
+  - **CP0:** passed Dec 12.
+  - **CP1:** passed. "What does Dad need today?" showed `TodaySchedule` 5 of 5, and ticks survive a reload.
+  - **CP2:** passed against the contract mocks (sample text → review → confirm all → Apply → `TodaySchedule` shows the changes). **Still open against the real route.**
+  - **CP3:** passed Dec 14. Each of the 5 demo prompts showed the right screen 5 of 5 (25 Gateway calls). Settings always proposed "09:00".
+  - **CP4:** not started; needs the backend.
+- **Backend: next.** `/api/discharge/extract` (text, then photo), the visitor ID cookie, rate limits, `DEMO_LOCKED`, and Railway. See the status table at the top of API_CONTRACT.md.
+- **Merge and deploy:** `Development` goes to `main` and Railway after the backend works (decided Dec 14).
 
 ## Spike results: Dec 12 (CP0 PASSED)
 | Check | Result | Evidence |
@@ -104,9 +115,9 @@ Full details are in [SRD.md](SRD.md). Routes and schemas are in [API_CONTRACT.md
 ## Open questions
 | Question | How we'll answer it | By when |
 |---|---|---|
-| Does the Gateway accept image input with the free Gemini model? | Spike CP0a | Dec 12 |
-| Does the Gateway support JSON / structured output for `/api/discharge/extract`? | Spike CP0a. Fallback: ask for JSON in plain text and parse it with zod. | Dec 12 |
-| Does the `useTriggerAction` hook let a component send a follow-up chat message? | Spike CP0b, by reading the types and testing | Dec 12 |
+| Does the Gateway accept image input with the free Gemini model? | **Yes** (CP0a, Dec 12) | Done |
+| Does the Gateway support JSON / structured output for `/api/discharge/extract`? | **No.** Ask for JSON in plain text and parse it with zod (CP0a, Dec 12). | Done |
+| Does the `useTriggerAction` hook let a component send a follow-up chat message? | **Yes.** Used by [See today's schedule], [Check a discharge sheet] and [Ask again]. | Done |
 | What counts as an "accepted build"? Optional to ask. | Discord | Before Dec 19 |
 
 ## Decision log
@@ -122,6 +133,7 @@ Full details are in [SRD.md](SRD.md). Routes and schemas are in [API_CONTRACT.md
 | D8 (**accepted**) | The model picks the screen and the store owns the data. The diff is computed in code. | The model can't invent a medication on screen | Components are tied to our store |
 | D9 (**revised, accepted**) | **The whole Next.js app is deployed on Railway**, so there's a live link. Care data stays in each visitor's browser (`localStorage`). No database, no login. | Your choice. A live link people can try is a bonus [V] and helps Hottest Build votes. Without a login, a database wouldn't sync between devices anyway. | About +0.25 day. Uses Railway's $5 / 30-day trial [Railway docs], so the link may go down after the trial. A public link needs a visitor ID per browser and a rate limit (API_CONTRACT §2.6). |
 
+| D11 | Sample data stays as it is: Ibuprofen is not on Dad's list (the sheet's STOP line is "not on Dad's list"), Lisinopril starts at 5 mg (the sheet raises it to 10 mg), and the refill card shows "30-day supply" rather than a pharmacy name. Merge to `main` and deploy only after the backend works. | Your choice, Dec 14. Each keeps the screens to what the data proves, and the 5 → 10 mg change stays in the demo. | Some frames differ from Figma (its "5 changes saved" and pharmacy line). |
 | D10 | **App shell: home screen plus an ask bar.** On opening, the app shows today's schedule and refill alerts drawn straight from the store. Each answer takes over the main screen, and past answers sit in a side history. | Your choice. The track says "not a chat window with a few components dropped in" [V]. | About +1 day. `VisitBrief` moves up the cut order to #3. |
 
 ## Track fit, rescored after the hospital-to-home pivot (Application track, 1–10)

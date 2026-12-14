@@ -1,6 +1,6 @@
 # CareLoop: Software Requirements Document (SRD)
 
-Version 1.0, Dec 12. Related documents: [PLAN.md](PLAN.md) and [API_CONTRACT.md](API_CONTRACT.md).
+Version 1.1, Dec 14 (updated to match the built frontend). Related documents: [PLAN.md](PLAN.md) and [API_CONTRACT.md](API_CONTRACT.md).
 Labels: **[V]** checked in the hackathon rules, the docs or the installed code. **[A]** assumption, to be confirmed by a spike.
 In the Priority column, **M** means MVP (must have) and **N** means nice-to-have.
 
@@ -13,6 +13,11 @@ CareLoop is a web app for family caregivers during the first 30 days after a par
 Every answer is an OpenUI screen built from our component library. The app handles **logistics only**: it never gives dosing, interaction or clinical advice.
 
 **Out of scope:** user accounts, multiple patients, push notifications, syncing between devices, pharmacy or EHR integrations, clinical advice, and languages other than English.
+
+### Status on Dec 14
+- **Frontend: built.** Every MVP requirement below is built and covered by browser or unit tests, except where a row says otherwise.
+- **Backend: to build.** `POST /api/discharge/extract` (FR-2, FR-3; FR-7 and FR-8 end to end), the visitor ID (FR-45) and the rate limits (NFR-11). Until the extract route exists, "Check it" shows the error screen.
+- **CP3 passed (NFR-5):** each of the 5 demo prompts showed the right screen in 5 of 5 runs with the real model.
 
 ## 2. Users and stories
 **Main user: the caregiver.** An adult child, possibly living far away, comfortable with a phone but not a medical professional.
@@ -37,7 +42,7 @@ Every answer is an OpenUI screen built from our component library. The app handl
 | FR-2 | Submitting text or a photo calls `POST /api/discharge/extract`. While it runs, a loading state appears; errors show the server's message plus a Retry button. | A 413 / 422 / 502 response shows the message and Retry, and nothing is written to the store. |
 | FR-3 | Extraction copies each medication's **name, strength and instructions exactly as written**. Anything it can't read is `null` with `legible: false`. The model never fills in a missing value. | On the sample sheet with one field deliberately blurred, that line comes back `legible: false` and its field is `null`. |
 | FR-4 | `computeDiff(currentMeds, extracted)` runs in our code and labels each line **NEW**, **STOPPED**, **CHANGED**, **SAME** or **NOT_MENTIONED**. NOT_MENTIONED means the medication is on the current list but the sheet doesn't mention it. | The unit test covers all 5 labels and name matching (ignoring case, spaces and the brand-name suffix that follows the generic name). |
-| FR-5 | SAME lines are confirmed automatically and collapsed. A NEW line can't be confirmed until the user picks its time slots, since code never guesses them. A CHANGED line shows its current slots so the user checks them again. Each line has buttons **Confirm**, **Edit** and **Reject**. A line with `legible: false` shows "? check" and can't be confirmed until it's edited. A NOT_MENTIONED line shows "Ask the pharmacist: keep or stop?" and needs a choice. | Apply stays disabled while any line is still pending or "? check". |
+| FR-5 | SAME lines are confirmed automatically and collapsed. A NEW line can't be confirmed until the user picks its time slots, since code never guesses them. A CHANGED line shows its current slots so the user checks them again. Each line has buttons **Confirm**, **Edit** and **Reject**. A line with `legible: false` shows "? check" and can't be confirmed until it's edited. A line whose time words differ from Dad's current slots (e.g. the sheet says "evening", Dad takes it at breakfast) shows "? check" with **Keep**, **Edit** and **Stop**. A NOT_MENTIONED line shows "Ask the pharmacist: keep or stop?" with **Keep**, **Edit** and **Stop**. | Apply stays disabled while any line is still pending or "? check". |
 | FR-6 | **Apply** updates the medication list: NEW lines are added, STOPPED lines become inactive, CHANGED lines update the text, and each NOT_MENTIONED line follows the caregiver's choice. It writes one change-log entry per line and marks the discharge `applied`. | After Apply, `TodaySchedule` shows the new list, and the change log has N entries. |
 | FR-7 | Photo mode shows the photo next to the lines (side by side, or stacked on mobile). | A screenshot at 375 px and at 1280 px shows both. |
 | FR-8 (cut #1) | Photo input accepts JPEG, PNG or WebP up to 4 MB. The browser shrinks the image so its longest side is 1600 px before upload. The image is **not** saved to `localStorage`, only kept in memory for the current session. | A 10 MB photo is shrunk and sent. After a reload the lines remain but the image is gone, with a note saying so. |
@@ -48,7 +53,7 @@ Every answer is an OpenUI screen built from our component library. The app handl
 | FR-10 | `TodaySchedule` lists today's active medications grouped by slot (morning, noon, evening, bedtime), using the times in the settings. | It matches the store for today's date. |
 | FR-11 | Tapping a dose cycles it through pending → taken → skipped (with an optional reason) → pending. Each change saves to `doseLog` immediately. | After a reload the status is unchanged. |
 | FR-12 | `RefillAlert` lists medications where `daysLeft ≤ withinDays`, with `withinDays` defaulting to `settings.refillLeadDays`. `daysLeft = supplyDays − daysSince(lastFilledOn)`. | The seed data gives exactly one alert (lisinopril, 3 days left). |
-| FR-13 | **Ordered** sets `refillStatus = ordered`. **Picked up** sets `lastFilledOn = today` and `refillStatus = none`. | The alert disappears after Picked up. |
+| FR-13 | **Ordered** sets `refillStatus = ordered`. **Picked up** sets `lastFilledOn = today` and `refillStatus = none`, and offers **Undo**, which restores the previous values. An ordered refill is never described as "fine". | The alert disappears after Picked up, and Undo brings it back. |
 
 ### 3.3 Settings from a typed request
 | ID | Requirement | Acceptance test |
@@ -59,18 +64,18 @@ Every answer is an OpenUI screen built from our component library. The app handl
 ### 3.4 Visit brief
 | ID | Requirement | Acceptance test |
 |---|---|---|
-| FR-30 | `VisitBrief` shows the title of the visit, changes since the last applied discharge (from the change log), missed or skipped doses in the last 7 days (from `doseLog`), and the `questions` the model passes in (taken from what the caregiver said). | The figures match the store. |
-| FR-31 | **Copy** puts the brief on the clipboard as plain text. **Print** calls `window.print()` with a print stylesheet. | The pasted text contains every section. |
+| FR-30 | `VisitBrief` shows the title of the visit, changes since the last applied discharge (from the change log), missed or skipped doses in the last 7 days (from `doseLog`), and the `questions` the model passes in (taken from what the caregiver said). The "taken" figure counts, for each past day, only the medicines that day had. Before any discharge is applied it says "Nothing to brief yet." | The figures match the store. |
+| FR-31 | **Copy** puts the brief on the clipboard as plain text. **Print** calls `window.print()` with a print stylesheet that shows only the brief, in black ink, on one A4 page. | The pasted text contains every section. |
 
 ### 3.5 Chat and persistence
 | ID | Requirement | Acceptance test |
 |---|---|---|
 | FR-40 | Every chat request sends a compact `careContext` snapshot (patient, active medications as id + name, today's progress, the discharge status, refills due). The server sends it to the model as a second system message, marked as data and not instructions. It never appends it to the cloud system prompt, which is a JSON payload [V] (see API_CONTRACT §2.1). | The context stays under 8 KB with the seed data. |
 | FR-41 | The care data persists in `localStorage` under the key `careloop:v1`. The chat threads persist in OpenUI Cloud storage, as in the starter app [V]. | US-7 passes after closing and reopening the browser. |
-| FR-42 | On first run the store loads the seed data ("Dad", 5 medications, 3 days of history). A **Reset demo data** action in the sidebar footer restores it. | Reset restores the seed exactly. |
-| FR-43 | The starter prompts are replaced with the 4 demo prompts. The app name and logo become CareLoop. | Visible on the welcome screen. |
+| FR-42 | On first run the store loads the seed data ("Dad", 5 medications, 3 days of history). A **Reset demo data** item in the ☰ menu restores it, after asking for confirmation. | Reset restores the seed exactly, and Cancel changes nothing. |
+| FR-43 | The starter prompts are replaced with 3 demo prompts: "Discharge papers", "Morning pills to 9" and "Prep for Dr. Lee" (desktop Home). Today's schedule needs no starter, since Home already shows it. The app name and logo become CareLoop. | Visible on the Home screen. |
 | FR-45 | **Deployment (D9):** the app runs on Railway at a public URL. Each browser gets an anonymous visitor ID in an `httpOnly` cookie. That ID scopes its OpenUI Cloud threads in place of the shared `demo-user`, so visitors never see each other's history. | Two browsers show separate histories and separate care data. |
-| FR-44 | **App shell (D10):** opening the app shows a **home view**. It renders `TodaySchedule` and `RefillAlert` straight from the store, with no model call. An **Ask CareLoop** bar sits at the top. Each answer is drawn full width in the main area, with no chat bubbles. Past questions and answers are listed in a side history, and **Home** goes back to the home view. | A cold start makes 0 Gateway calls. A question replaces the main view, and Home brings the home view back. |
+| FR-44 | **App shell (D10):** opening the app shows a **home view** built straight from the store, with no model call: today's doses by slot, this week's figure, refills and the next visit. An **Ask CareLoop** bar is always on screen. Each answer is drawn full width in the main area, with no chat bubbles. Past questions are listed in **History** (a bottom sheet on mobile, a side panel on desktop), and **Today** goes back to the home view. An answer opened from History never offers a live Apply. | A cold start makes 0 Gateway calls. A question replaces the main view, and Home brings the home view back. |
 
 ## 4. Non-functional requirements
 | ID | Area | Requirement |
@@ -88,7 +93,7 @@ Every answer is an OpenUI screen built from our component library. The app handl
 | NFR-10 | **Compatibility** | Props are only ever added at the end of a component's prop list, and new ones are optional, so saved threads still render [V, the docs' best practices]. |
 
 ## 5. Data requirements (summary; the full schemas are in the API contract)
-- `CareState { version, patient, meds[], doseLog[], discharges[], changeLog[], settings }`
+- `CareState { version, patient, meds[], doseLog[], discharges[], changeLog[], settings, followUp? }`. `followUp` (doctor, specialty, date) drives the Home "Next visit" card and the brief's date.
 - `Med`: the name, strength and instructions exactly as written; which slots it's taken in; `supplyDays`; `lastFilledOn`; `refillStatus`; `active`; and where it came from.
 - `Discharge`: a list of `ExtractedLine` (each with its diff label, the user's decision, and whether it was legible) and a status of `draft` or `applied`.
 - **Seed data** in `src/lib/care/seed.ts`. It is invented, and labelled "sample data" in the UI.
