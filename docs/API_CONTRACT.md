@@ -10,7 +10,7 @@ Labels: **[V]** checked in the installed `node_modules/@openuidev/*`, the starte
 | `get_weather` removed from `appTools` | §2.1 | Built |
 | The 5 components, prompt rules and 2 examples | §3 | Built. CP3 passed Dec 14: each demo prompt picked the right screen 5 of 5. |
 | Store actions, data schemas, seed, sample sheet | §4–§6 | Built |
-| `POST /api/discharge/extract` | §2.2 | **Backend to build.** The client (`src/lib/care/extract.ts`) and the error screens already follow §2.2. |
+| `POST /api/discharge/extract` | §2.2 | Built Dec 14. Validation and every error status are tested in `extract-server.test.ts`. **Not yet run with the real Gateway.** |
 | `visitorId()` cookie for `/api/frontend-token` and `ownsThread()` | §2.3 | **Backend to build** |
 | Railway: `prebuild`, rate limits (per visitor and app-wide), `DEMO_LOCKED`, required env check | §2.6 | **Backend to build** |
 | `GET /api/health` | §2.7 | Built (Dec 14) |
@@ -157,6 +157,7 @@ What the server does:
   2. If anything is unclear, set that field to `null` and `legible` to `false`.
   3. Only list medications. Ignore diet advice, activity notes and appointments.
   4. Output JSON matching the schema, and nothing else.
+- **Extra checks (Dec 14):** a photo's first bytes must match its claimed type (otherwise 415), the data URL's type must equal `mimeType` (otherwise 400), and a body over 6 MB is refused with 413 before it is parsed. A bad request never counts against the daily limit. An over-long `sourceQuote` is cut to 200 characters.
 - **Timeout (Dec 14 decision):** the server stops waiting for the Gateway after 45 s and returns the 502 "Couldn't read the sheet. Try again." No new status.
 - Nothing is saved on the server. The image and text aren't logged; only the status and how long the request took.
 - **The diff is not computed here.** The client runs `computeDiff` (section 5).

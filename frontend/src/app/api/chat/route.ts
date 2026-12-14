@@ -1,5 +1,4 @@
 import librarySpec from "@/generated/spec.json";
-import { createOpenAI } from "@ai-sdk/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import {
   convertToModelMessages,
@@ -11,7 +10,7 @@ import {
 } from "ai";
 
 import { CARE_CONTEXT_MAX_BYTES, CareContext } from "@/lib/care/types";
-import { requiredEnv } from "@/lib/env";
+import { openai } from "@/lib/gateway";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { demoGate } from "@/lib/limits";
@@ -23,9 +22,6 @@ import { appTools } from "@/lib/tools";
 const { promptOptions, ...library } = librarySpec;
 
 export const runtime = "nodejs";
-
-const apiKey = requiredEnv("THESYS_API_KEY");
-const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });
 
 export async function POST(req: Request) {
   let body: unknown;
