@@ -1,17 +1,29 @@
 import { OpenUIApiError, OpenUIClient } from "@openuidev/server";
-import { envOr } from "./env";
+import { cookies } from "next/headers";
+
+const VISITOR_COOKIE = "cl_vid";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * The one local user: there's no sign-in. For multi-user apps, use the signed-in user's id from
- * your server-side session here, never one from the request.
+ * API_CONTRACT §2.3 / FR-45: an anonymous id per browser, so visitors never see each other's threads.
+ * It comes only from our own httpOnly cookie, never from the request body. Anything that isn't one of
+ * our UUIDs is replaced with a fresh one.
  */
-export const userId = envOr("DEMO_USER_ID", "demo-user");
+export async function visitorId(): Promise<string> {
+  const jar = await cookies();
+  const id = jar.get(VISITOR_COOKIE)?.value;
+  if (id && UUID.test(id)) return id;
+  const fresh = crypto.randomUUID();
+  jar.set(VISITOR_COOKIE, fresh, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  return fresh;
+}
 
 /** Reads THESYS_API_KEY. APP_ID keeps this app's threads apart from other apps on the same key. */
 export const openui = new OpenUIClient({ appId: process.env.APP_ID || undefined });
 
-/** Whether the thread is this user's. The id comes from the browser, so check before using it. */
+/** Whether the thread is this visitor's. The thread id comes from the browser, so check before using it. */
 export async function ownsThread(threadId: string, signal?: AbortSignal): Promise<boolean> {
+  const userId = await visitorId();
   try {
     return (await openui.conversations.get(threadId, { signal })).userId === userId;
   } catch (error) {

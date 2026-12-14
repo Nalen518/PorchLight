@@ -15,7 +15,7 @@ Request and response shapes, error codes and limits are defined in [docs/API_CON
 
 ## Environment
 
-The server reads `THESYS_API_KEY` (required), `APP_ID` and `DEMO_USER_ID`. Keys are server-side only and are set in Railway by the project owner, never committed. See [`frontend/.env.example`](../frontend/.env.example).
+The server reads `THESYS_API_KEY` (required), and `APP_ID` (required). Each browser's chat history is scoped by the `cl_vid` visitor cookie. Keys are server-side only and are set in Railway by the project owner, never committed. See [`frontend/.env.example`](../frontend/.env.example).
 
 ## To build next
 
