@@ -1,0 +1,17 @@
+RIVERSIDE GENERAL HOSPITAL - DISCHARGE MEDICATION INSTRUCTIONS
+SAMPLE DATA - NOT A REAL PATIENT
+Patient: Dad (sample)        Discharge date: see top of page
+Reason for stay: fluid overload, shortness of breath
+
+MEDICATIONS TO TAKE AT HOME
+1. Furosemide 20 mg - take 1 tablet by mouth every morning   (NEW)
+2. Metformin 500 mg - take 1 tablet by mouth twice daily with meals   (CHANGED: was once daily)
+3. Lisinopril 10 mg - take 1 tablet by mouth once daily   (CONTINUE)
+4. Atorvastatin 40 mg - take 1 tablet by mouth at bedtime   (CONTINUE)
+
+STOP TAKING THESE MEDICATIONS
+5. Aspirin 81 mg - STOP until you see Dr. Lee
+
+Follow-up: Dr. Lee, cardiology, in 5 days.
+Diet: low salt. Weigh yourself every morning.
+Questions? Call the pharmacy listed on your prescription label.

@@ -1,0 +1,20 @@
+data: {"type":"start"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"0"}
+
+data: {"type":"text-delta","id":"0","delta":"]]>openui:content?thesys=true\n```openui-lang\nroot = Col([intro, review])\n"}
+
+data: {"type":"text-delta","id":"0","delta":"intro = Text(\"Here is what Dad is running low on.\")\nreview = RefillAlert()\n```"}
+
+data: {"type":"text-delta","id":"0","delta":"\n]]>openui:end"}
+
+data: {"type":"text-end","id":"0"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

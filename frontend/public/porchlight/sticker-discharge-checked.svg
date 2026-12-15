@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="Discharge checked">
+  <defs><path id="ring" d="M84 84m-58 0a58 58 0 1 1 116 0a58 58 0 1 1-116 0"/></defs>
+  <g transform="rotate(-8 84 84)">
+    <circle cx="84" cy="84" r="80" fill="#1A1D24"/>
+    <circle cx="84" cy="84" r="76" fill="#7CF2C4"/>
+    <circle cx="84" cy="84" r="44" fill="#FFFDF7" stroke="#1A1D24" stroke-width="2"/>
+    <circle cx="84" cy="84" r="69" fill="none" stroke="#1A1D24" stroke-width="1.5" stroke-dasharray="2 5"/>
+    <text font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="700" letter-spacing="2.6" fill="#1A1D24">
+      <textPath href="#ring" startOffset="2%">DISCHARGE &#183; CHECKED &#183; LINE BY LINE &#183;</textPath>
+    </text>
+    <path d="M66 85l12 12 24-26" fill="none" stroke="#1A1D24" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

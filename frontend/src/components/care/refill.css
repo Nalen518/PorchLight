@@ -1,0 +1,23 @@
+/* RefillAlert, from Figma "05 · Today, Refills & Settings" (40:1898, 41:1979). Shares .cl-dr-* from discharge.css. */
+.cl-rf-grid { display: grid; grid-template-columns: 62fr 40fr; gap: 20px; width: 100%; align-items: start; }
+.cl-rf-grid > :only-child { grid-column: 1 / -1; }
+.cl-rf-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.cl-rf-head { display: flex; align-items: center; gap: 12px; }
+.cl-rf-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cl-rf-due { padding: 32px; border-color: var(--cl-block-fg); }
+.cl-rf-due .cl-rf-head { margin-bottom: 14px; }
+.cl-rf-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; font: 400 18px/1.5 var(--cl-font-sans); }
+.cl-rf-big { font: 600 120px/1 var(--cl-font-sans); letter-spacing: -0.04em; }
+.cl-rf-mid { font: 600 56px/1 var(--cl-font-sans); letter-spacing: -0.04em; }
+.cl-rf-small .cl-rf-head { margin-bottom: 14px; }
+.cl-rf-small .cl-rf-count { font-size: 16px; }
+.cl-rf-fine { display: flex; align-items: center; gap: 12px; }
+.cl-rf-tag { flex: none; padding: 5px 10px; border-radius: var(--cl-radius-pill); border: 1px solid var(--cl-border-hairline); }
+.cl-rf-tag--due { border: 0; background: var(--cl-block-bg); color: var(--cl-block-fg); }
+
+@media (max-width: 767px) {
+  .cl-rf-grid { grid-template-columns: 1fr; }
+  .cl-rf-due { padding: 24px; }
+  .cl-rf-big { font-size: 88px; }
+}
+.cl-rf-done { color: var(--cl-mint-strong); margin-bottom: 12px; }

@@ -1,0 +1,29 @@
+/* CareSettings, from Figma "05 · Today, Refills & Settings" (40:2227, 41:2297). Shares .cl-dr-* from discharge.css. */
+.cl-cs-mint .cl-label { background: var(--cl-mint-tint); color: var(--cl-mint-strong); border-color: transparent; }
+.cl-cs-card { display: flex; flex-direction: column; gap: 14px; padding: 32px; }
+.cl-cs-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; }
+.cl-cs-box { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--cl-border-hairline); border-radius: 16px; }
+.cl-cs-box--new { background: var(--cl-mint-tint); border-color: var(--cl-mint-strong); }
+.cl-cs-proposed { color: var(--cl-mint-strong); }
+.cl-cs-value { font: 600 56px/1 var(--cl-font-sans); letter-spacing: -0.04em; text-decoration-thickness: 3px; }
+s.cl-cs-value { color: var(--cl-text-secondary); }
+.cl-cs-arrow { font-size: 22px; }
+.cl-cs-doses { display: flex; flex-direction: column; list-style: none; padding: 0; margin: 0; }
+.cl-cs-doses li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cl-border-hairline); }
+.cl-cs-dose { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cl-cs-done, .cl-cs-error { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 520px; }
+.cl-cs-error { border-color: var(--cl-block-fg); }
+.cl-cs-big { font-size: 22px; font-weight: 600; }
+.cl-cs-tag { padding: 5px 10px; border-radius: var(--cl-radius-pill); background: var(--cl-bg-sunk); }
+.cl-cs-tag--ok { background: var(--cl-mint-tint); color: var(--cl-mint-strong); }
+.cl-cs-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.cl-cs-list dd { margin: 4px 0 0; font-size: 18px; }
+.cl-cs .cl-skel { width: 100%; max-width: 520px; }
+
+@media (max-width: 767px) {
+  .cl-cs-card { padding: 20px; }
+  .cl-cs-pair { grid-template-columns: 1fr; gap: 8px; }
+  .cl-cs-arrow { transform: rotate(90deg); justify-self: center; }
+  .cl-cs-value { font-size: 40px; }
+}
+.cl-cs-card > .cl-label { align-self: flex-start; }

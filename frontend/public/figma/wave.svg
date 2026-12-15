@@ -1,0 +1,16 @@
+<svg width="640" height="150" viewBox="0 0 640 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Decor/Wave" clip-path="url(#clip0_31_364)">
+<g id="Frame" clip-path="url(#clip1_31_364)">
+<path id="Vector" opacity="0.35" d="M0 85C110 45 210 40 320 75C430 110 530 125 640 60V95C530 150 430 115 320 100C210 85 120 75 0 120V85Z" fill="#7CF2C4"/>
+<path id="Vector_2" opacity="0.6" d="M0 100C130 60 230 65 330 87.5C430 110 540 130 640 80" stroke="#7CF2C4"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_31_364">
+<rect width="640" height="150" fill="white"/>
+</clipPath>
+<clipPath id="clip1_31_364">
+<rect width="640" height="150" fill="white"/>
+</clipPath>
+</defs>
+</svg>
