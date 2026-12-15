@@ -83,7 +83,7 @@ test("fits the screen without sideways scrolling", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("dark theme: the sheet's logo outline follows the text colour, and prints black", async ({ page }) => {
+test("dark theme: the sheet's logo outline follows the text colour, and the whole logo prints black", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await openBrief(page, applied());
   const outline = sheet(page).locator(".cl-logo g");
@@ -91,4 +91,7 @@ test("dark theme: the sheet's logo outline follows the text colour, and prints b
   await expect(outline).toHaveCSS("stroke", text); // light on the dark card, not the old dark-on-dark
   await page.emulateMedia({ media: "print" });
   await expect(outline).toHaveCSS("stroke", "rgb(0, 0, 0)");
+  // Black ink only: the mint glow and rays print black too.
+  await expect(sheet(page).locator(".cl-logo circle")).toHaveCSS("fill", "rgb(0, 0, 0)");
+  await expect(sheet(page).locator(".cl-logo > path")).toHaveCSS("stroke", "rgb(0, 0, 0)");
 });
