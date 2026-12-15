@@ -99,8 +99,11 @@
   .cl-dr-intake__card { padding: 20px; }
   .cl-dr-review { grid-template-columns: minmax(0, 1fr); }
   .cl-dr-sheet { position: static; }
-  .cl-dr-slots { padding-left: 0; }
-  .cl-dr-apply { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; border-radius: 22px; }
+  .cl-dr-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 0; }
+  .cl-dr-slots legend { grid-column: 1 / -1; margin: 4px 0 0; }
+  .cl-dr-slot { padding: 0 8px; }
+  /* Sit right on top of the Ask bar, so no card shows in a gap between the two. */
+  .cl-dr-apply { bottom: 84px; flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; border-radius: 22px; box-shadow: 0 0 0 12px var(--cl-bg-page); }
   .cl-dr-dots { display: none; }
   .cl-dr-apply p { font-size: 14px; }
 }
