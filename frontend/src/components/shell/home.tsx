@@ -73,9 +73,8 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
             </ul>
           )}
 
-          <div className="cl-desktop-only">
-            {askBar}
-            <div className="cl-starters">
+          <div className="cl-desktop-only">{askBar}</div>
+          <div className="cl-starters">
               {[
                 { label: "Discharge papers", prompt: `Here are ${patient}'s discharge papers` },
                 { label: "Morning pills to 9", prompt: "Move his morning pills to 9" },
@@ -85,7 +84,6 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
                   {s.label} ↗
                 </button>
               ))}
-            </div>
           </div>
         </div>
         {/* Figma has a light and a dark version; CSS shows the one for the current theme. */}
@@ -100,7 +98,7 @@ export function Home({ v, patient, askBar, onAsk }: Props) {
       {/* eslint-disable-next-line @next/next/no-img-element -- Figma decor */}
       <img className="cl-wave cl-art-dark" src="/figma/wave-dark.svg" alt="" width={640} height={150} />
 
-      <section className="cl-ticker" aria-label="Today's doses">
+      <section className="cl-ticker cl-desktop-only" aria-label="Today's doses">
         <div className="cl-ticker__head">
           <LabelPill ink>Today&rsquo;s doses</LabelPill>
           <span className="t-label-mono cl-muted cl-desktop-only">
