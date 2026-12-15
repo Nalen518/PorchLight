@@ -11,7 +11,7 @@ import {
 
 import { adviceFlag, assistantText } from "@/lib/guardrail";
 import { MAX_CHAT_BODY_BYTES, parseChatBody } from "@/lib/chat-input";
-import { openai } from "@/lib/gateway";
+import { gateway } from "@/lib/gateway";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { demoGate } from "@/lib/limits";
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
   }
 
   const result = streamText({
-    model: openai.chat(model),
+    model: gateway().chat(model),
     // The cloud prompt stays untouched; care data rides in a second system message.
     system: [
       { role: "system", content: generateSystemPrompt({ cloud: true, library, promptOptions }) },

@@ -1,5 +1,5 @@
 import { handleExtract } from "@/lib/care/extract-server";
-import { openai } from "@/lib/gateway";
+import { gateway } from "@/lib/gateway";
 import { demoGate } from "@/lib/limits";
 import { clientIp } from "@/lib/security-log";
 import { DEFAULT_MODEL } from "@/lib/models";
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     gate: async () => demoGate("extract", { visitor: await visitorId(), ip: clientIp(req) }),
     generate: async ({ system, content, signal }) => {
       const { text } = await generateText({
-        model: openai.chat(DEFAULT_MODEL),
+        model: gateway().chat(DEFAULT_MODEL),
         system,
         messages: [{ role: "user", content }],
         abortSignal: signal,

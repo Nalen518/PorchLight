@@ -29,3 +29,19 @@ test("the IP is the last x-forwarded-for entry (the proxy's), so a caller can't 
   assert.equal(clientIp(req("6.6.6.6, 203.0.113.7")), "203.0.113.7");
   assert.equal(clientIp(new Request("http://x")), "unknown");
 });
+
+test("x-porchlight-ip is trusted only with the shared secret", () => {
+  const req = (h: Record<string, string>) => new Request("http://x", { headers: { "x-forwarded-for": "10.0.0.1", ...h } });
+  const saved = process.env.EDGE_SECRET;
+  try {
+    process.env.EDGE_SECRET = "s3cret-value";
+    assert.equal(clientIp(req({ "x-porchlight-edge": "s3cret-value", "x-porchlight-ip": "203.0.113.9" })), "203.0.113.9");
+    assert.equal(clientIp(req({ "x-porchlight-edge": "wrong-secret!", "x-porchlight-ip": "203.0.113.9" })), "10.0.0.1", "wrong secret: header ignored");
+    assert.equal(clientIp(req({ "x-porchlight-ip": "203.0.113.9" })), "10.0.0.1", "no secret: header ignored");
+    delete process.env.EDGE_SECRET;
+    assert.equal(clientIp(req({ "x-porchlight-edge": "x", "x-porchlight-ip": "203.0.113.9" })), "10.0.0.1", "no secret configured: never trusted");
+  } finally {
+    if (saved === undefined) delete process.env.EDGE_SECRET;
+    else process.env.EDGE_SECRET = saved;
+  }
+});
