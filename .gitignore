@@ -75,3 +75,11 @@ CLAUDE.local.md
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ── Launch video workspace (script, VO, recordings): local only ──
+Porchlight-demo/
+
+# ── Working docs: kept on the author's machine only ──
+docs/
+backend/
+frontend/AGENTS.md

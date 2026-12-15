@@ -1,8 +1,6 @@
-# Porchlight frontend
+﻿# Porchlight frontend
 
-The Next.js 16 app (App Router, Turbopack). It serves the Porchlight UI and, until the backend is split out, the API routes described in [../backend/README.md](../backend/README.md).
-
-Before changing OpenUI code, read [AGENTS.md](AGENTS.md), the OpenUI guide for coding agents.
+The Next.js 16 app (App Router, Turbopack). It serves the Porchlight UI and its API routes.
 
 ## Setup
 
@@ -22,8 +20,8 @@ npm run dev            # http://localhost:3000
 | `src/components/shell/` | The Porchlight shell built from the Figma design: top bar, Home dashboard, ask bar, answer view and History sheet. |
 | `src/components/care/` | The 5 screens the model can render: `TodaySchedule`, `DischargeReview`, `RefillAlert`, `CareSettings`, `VisitBrief`. |
 | `src/lib/care/` | Care data: zod schemas, sample data, dose and refill logic, the browser store, and the `careContext` sent with each question. |
-| `src/lib/` | OpenUI client, API client, models, tools and the component library. |
-| `public/figma/` | Icons and illustrations exported from the Figma file. |
+| `src/lib/` | OpenUI client, API client, models, daily limits, request checks, guardrails and the component library. |
+| `public/` | Icons, logos and illustrations. |
 | `e2e/` | Playwright browser tests and the network stubs they use. |
 | `spike/` | One-off scripts from the extraction spike. Not app code. |
 
@@ -51,11 +49,8 @@ npm run dev            # http://localhost:3000
 
 ## Reset
 
-☰ menu → **Reset demo data** puts the sample data back, after asking first.
+â˜° menu â†’ **Reset demo data** puts the sample data back, after asking first.
 
-## Discharge review without the backend
+## Discharge review without the API
 
-`POST /api/discharge/extract` is not built yet. In `npm run dev` only, add `?mock=<scenario>` to the page URL
-(for example `/?mock=ok`, `?mock=illegible`, `?mock=nothingFound`, `?mock=gateway`; the full list is in
-`src/lib/care/fixtures.ts`). Extraction then answers from the contract mocks and goes through the same response
-checks as the real route. The production build drops this switch.
+In `npm run dev` only, add `?mock=<scenario>` to the page URL (for example `/?mock=ok`, `?mock=illegible`, `?mock=nothingFound`, `?mock=gateway`; the full list is in `src/lib/care/fixtures.ts`). Extraction then answers from mock responses and goes through the same response checks as the real route. The production build drops this switch.
